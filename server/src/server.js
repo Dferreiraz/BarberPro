@@ -100,9 +100,16 @@ const startServer = async () => {
     })
 }
 
-// Captura de erros não tratados (Promises rejeitadas)
-process.on('unhandledRejection', (reason, promise) => {
-    logger.error('Unhandled Rejection at:', promise, 'reason:', reason)
+// Captura de erros não tratados (Promises rejeitadas).
+// Registra apenas informações seguras: nunca o objeto da promise ou o motivo
+// completo, que podem conter dados sensíveis.
+process.on('unhandledRejection', (reason) => {
+    if (reason instanceof Error) {
+        const code = reason.code ? ` (código: ${reason.code})` : ''
+        logger.error(`Unhandled Rejection: ${reason.message}${code}`)
+    } else {
+        logger.error(`Unhandled Rejection: motivo não identificado (tipo: ${typeof reason})`)
+    }
 })
 
 startServer()

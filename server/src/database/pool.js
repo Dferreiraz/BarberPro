@@ -10,13 +10,19 @@ const poolOptions = {
 
 // Em produção (ex.: Neon) utiliza a connection string.
 // Em desenvolvimento local mantém a conexão por variáveis individuais.
-const poolConfig = process.env.DATABASE_URL
+const databaseUrl = process.env.DATABASE_URL
+
+// Quando a connection string já define SSL (ex.: sslmode=require), deixamos o
+// pg interpretá-la para preservar suas opções (CA customizada, sslmode etc.).
+const urlDefinesSsl = Boolean(databaseUrl) && /[?&](sslmode|ssl)=/i.test(databaseUrl)
+
+const poolConfig = databaseUrl
     ? {
         ...poolOptions,
-        connectionString: process.env.DATABASE_URL,
-        // O Neon exige SSL. rejectUnauthorized: false evita falha de
-        // verificação do certificado em ambientes sem o CA configurado.
-        ssl: { rejectUnauthorized: false },
+        connectionString: databaseUrl,
+        // Sem configuração de SSL na URL, exige SSL com validação do
+        // certificado, que é o comportamento esperado pelo Neon.
+        ...(urlDefinesSsl ? {} : { ssl: { rejectUnauthorized: true } }),
     }
     : {
         ...poolOptions,
@@ -25,8 +31,9 @@ const poolConfig = process.env.DATABASE_URL
         user: process.env.DB_USER,
         password: process.env.DB_PASSWORD,
         database: process.env.DB_NAME,
-        // SSL desativado por padrão no ambiente local.
-        ssl: process.env.DB_SSL === 'true' ? { rejectUnauthorized: false } : false,
+        // SSL desativado por padrão no ambiente local. Quando habilitado,
+        // o certificado é validado (cadeia do sistema ou NODE_EXTRA_CA_CERTS).
+        ssl: process.env.DB_SSL === 'true' ? { rejectUnauthorized: true } : false,
     }
 
 const pool = new Pool(poolConfig)
@@ -37,13 +44,14 @@ pool.on('connect', () => {
 })
 
 pool.on('error', (err) => {
-    // Não registrar credenciais nem a connection string.
+    // Erros em clientes ociosos são registrados, mas não encerram o processo:
+    // o próprio pool descarta o cliente com problema e pode criar outro.
+    // Não registrar o objeto de erro, credenciais nem a connection string.
     console.error(
         'Erro inesperado no pool do PostgreSQL:',
-        err.message,
+        err.message || 'erro desconhecido',
         err.code ? `(código: ${err.code})` : ''
     )
-    process.exit(-1)
 })
 
 module.exports = pool
