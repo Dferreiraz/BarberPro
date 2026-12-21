@@ -81,6 +81,43 @@ Interface moderna e responsiva, adaptada para diferentes dispositivos, com supor
 
 ---
 
+## 📸 Demonstração
+
+> Screenshots capturados em ambiente de desenvolvimento local, com o usuário de teste `admin`. Apenas navegação: nenhum dado foi criado ou alterado no banco.
+
+### Autenticação
+
+| Desktop | Mobile |
+|---|---|
+| ![Login Desktop](./docs/screenshots/login-desktop.png) | ![Login Mobile](./docs/screenshots/login-mobile.png) |
+| Tela de login em desktop | Versão responsiva para smartphones |
+
+### Painel administrativo (desktop)
+
+| Dashboard | Agendamentos |
+|---|---|
+| ![Dashboard](./docs/screenshots/dashboard-desktop.png) | ![Agendamentos](./docs/screenshots/appointments-desktop.png) |
+| Visão geral, indicadores e calendário mensal | Gestão de agendamentos e criação de novos horários |
+
+| Clientes | Financeiro |
+|---|---|
+| ![Clientes](./docs/screenshots/clients-desktop.png) | ![Financeiro](./docs/screenshots/financial-desktop.png) |
+| Cadastro e listagem de clientes | Faturamento, comissões e receita por forma de pagamento |
+
+| Meu Perfil |
+|---|
+| ![Perfil](./docs/screenshots/profile-desktop.png) |
+| Configurações do profissional (admin sem perfil de barbeiro exibe aviso de carregamento) |
+
+### Mobile
+
+| Dashboard | Agendamentos |
+|---|---|
+| ![Dashboard Mobile](./docs/screenshots/dashboard-mobile.png) | ![Agendamentos Mobile](./docs/screenshots/appointments-mobile.png) |
+| Visão geral adaptada para 390×844 | Lista de agendamentos em layout responsivo |
+
+---
+
 ## 🛠 Tecnologias
 
 ### Front-End
