@@ -2,6 +2,13 @@
 
 ## PostgreSQL (Neon/Supabase)
 
+> **Nota de sincronização:** as tabelas `users`, `services`, `barbers`, `barber_services`, `appointments` e `notifications` documentadas abaixo batem com o `database/schema.sql` atual. Há duas divergências conhecidas:
+>
+> - A tabela `financial_transactions` está documentada aqui, mas **não existe no `schema.sql` atual**. O módulo financeiro calcula os dados diretamente de `appointments` (faturamento, comissões e receita por forma de pagamento).
+> - As colunas `reset_token` e `reset_token_expires`, usadas pelo backend na recuperação de senha, ainda **não estão** no `schema.sql`.
+>
+> O sistema de migrações descrito no final deste documento é planejado; hoje o schema é aplicado manualmente via `psql -f database/schema.sql`.
+
 ---
 
 ## Tabelas Principais

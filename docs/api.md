@@ -1,27 +1,54 @@
-Combinado, Davi! Vou corrigir, padronizar a formatação, consertar os espaçamentos irregulares e preencher as informações que estavam faltando (como os exemplos de `Body` e `Response` nas rotas que estavam vazias) para deixar a documentação 100% completa.
-
-Aqui está o **1º arquivo** corrigido:
-
-### 📄 1. `docs/api.md`
-
-```markdown
 # 📄 API Documentation - BarberPro
 
-## 🌐 Base URL
-```text
-Desenvolvimento: http://localhost:3000/api
-Produção: [https://barberpro.onrender.com/api](https://barberpro.onrender.com/api)
+Documentação da API REST do BarberPro, gerada a partir das rotas reais em `server/src/routes/`.
 
+## 🌐 Base URL
+
+```text
+Desenvolvimento: http://localhost:3333
+Produção:        https://barberpro-agvh.onrender.com
 ```
 
-## 🔑 Autenticação Geral
+> A API não usa prefixo `/api`. A documentação interativa (Swagger) fica em `/api-docs` quando o servidor está rodando.
 
-Todas as rotas protegidas requerem o envio do token JWT no header da requisição:
+## 🔑 Autenticação
+
+As rotas protegidas exigem o token JWT no header:
 
 ```http
 Authorization: Bearer <token>
-
 ```
+
+O token é obtido em `POST /auth/login` (ou no registro) e expira em 7 dias.
+
+## 📋 Visão geral dos endpoints
+
+| Método | Rota | Descrição | Auth |
+|---|---|---|---|
+| POST | `/auth/register` | Registrar usuário | Não |
+| POST | `/auth/login` | Autenticar e obter token | Não |
+| GET | `/auth/me` | Validar token e retornar dados da sessão | Sim |
+| POST | `/auth/forgot-password` | Solicitar código de recuperação | Não |
+| POST | `/auth/reset-password` | Redefinir senha com o código | Não |
+| GET | `/users` | Listar usuários | Sim |
+| GET | `/users/barbers` | Listar barbeiros | Sim |
+| GET | `/users/clients` | Listar clientes | Sim |
+| DELETE | `/users/:id` | Excluir usuário | Sim |
+| GET | `/services` | Listar serviços | Não |
+| POST | `/services` | Criar serviço | Sim |
+| PUT | `/services/:id` | Atualizar serviço | Sim |
+| DELETE | `/services/:id` | Excluir serviço | Sim |
+| GET | `/appointments` | Listar agendamentos | Sim |
+| POST | `/appointments` | Criar agendamento | Sim |
+| PUT | `/appointments/:id` | Atualizar data, hora e observações | Sim |
+| PATCH | `/appointments/:id/status` | Atualizar status e pagamento | Sim |
+| PATCH | `/appointments/:id/cancel` | Cancelar agendamento | Sim |
+| GET | `/barbers` | Listar barbeiros disponíveis | Sim |
+| GET | `/barbers/profile` | Perfil do barbeiro logado | Sim |
+| PUT | `/barbers/profile` | Atualizar perfil do barbeiro | Sim |
+| GET | `/financial/dashboard` | Resumo financeiro e comissões | Sim |
+
+> Não existe recurso `/clients` separado. Clientes são listados em `/users/clients` e criados via `/auth/register`.
 
 ---
 
@@ -29,167 +56,125 @@ Authorization: Bearer <token>
 
 ### POST /auth/register
 
-Registra um novo usuário (cliente ou barbeiro).
+Cria um usuário. Se `role` for `barber`, um perfil na tabela `barbers` também é criado.
 
-**Body:**
+**Body**
 
 ```json
 {
   "name": "Davi Ferreira",
   "email": "davi@example.com",
   "password": "senha123",
-  "role": "client" // "client" ou "barber"
+  "role": "client",
+  "phone": "5511999998888"
 }
-
 ```
 
-**Response:** `201 Created`
+`role` aceita `client` (padrão), `barber` ou `admin` conforme a constraint do banco. A restrição de perfis no servidor (RBAC) está no roadmap.
+
+**Response `201 Created`**
 
 ```json
 {
-  "id": 1,
-  "name": "Davi Ferreira",
-  "email": "davi@example.com",
-  "role": "client",
-  "token": "jwt_token_here"
+  "message": "Usuário registrado com sucesso",
+  "user": {
+    "token": "jwt_token_here",
+    "user": {
+      "id": 1,
+      "name": "Davi Ferreira",
+      "email": "davi@example.com",
+      "role": "client",
+      "phone": "5511999998888",
+      "created_at": "2026-12-21T12:00:00.000Z"
+    }
+  }
 }
-
 ```
 
 ### POST /auth/login
 
-Autentica o usuário e retorna o token JWT.
-
-**Body:**
+**Body**
 
 ```json
 {
   "email": "davi@example.com",
   "password": "senha123"
 }
-
 ```
 
-**Response:** `200 OK`
+**Response `200 OK`**
 
 ```json
 {
-  "token": "jwt_token_here",
+  "message": "Login feito com sucesso",
   "user": {
-    "id": 1,
-    "name": "Davi Ferreira",
-    "role": "client"
+    "token": "jwt_token_here",
+    "user": {
+      "id": 1,
+      "name": "Davi Ferreira",
+      "email": "davi@example.com",
+      "role": "client"
+    }
   }
 }
+```
 
+### GET /auth/me
+
+Rota protegida de verificação de token.
+
+**Response `200 OK`**
+
+```json
+{
+  "message": "Rota protegida acessada com sucesso!",
+  "userId": 1
+}
+```
+
+### POST /auth/forgot-password
+
+**Body**
+
+```json
+{ "email": "davi@example.com" }
+```
+
+**Response `200 OK`**
+
+```json
+{
+  "message": "Código de recuperação gerado. (Modo MVP: use este código)",
+  "resetToken": "123456"
+}
+```
+
+> ⚠️ No modo MVP atual o código é retornado na resposta HTTP. Em produção, o ideal é enviá-lo por e-mail e nunca expô-lo no corpo da resposta.
+
+### POST /auth/reset-password
+
+**Body**
+
+```json
+{
+  "token": "123456",
+  "newPassword": "novaSenha123"
+}
+```
+
+**Response `200 OK`**
+
+```json
+{ "message": "Senha alterada com sucesso!" }
 ```
 
 ---
 
-## 📅 Agendamentos
+## 👥 Usuários
 
-### GET /appointments
+Todas exigem `Authorization: Bearer <token>`.
 
-Lista agendamentos (com paginação e filtros).
-
-**Query Params:**
-
-* `page` (default: 1)
-* `limit` (default: 10)
-* `status` (pending, confirmed, completed, cancelled)
-* `barber_id` (filtro por barbeiro)
-* `date` (filtro por data: YYYY-MM-DD)
-
-**Response:** `200 OK`
-
-```json
-{
-  "appointments": [...],
-  "pagination": {
-    "currentPage": 1,
-    "totalPages": 5,
-    "totalAppointments": 50
-  }
-}
-
-```
-
-### POST /appointments
-
-Cria um novo agendamento.
-
-**Body:**
-
-```json
-{
-  "client_id": 1,
-  "barber_id": 2,
-  "service_id": 3,
-  "date": "2026-09-20",
-  "time": "14:30",
-  "notes": "Preferência por corte degradê"
-}
-
-```
-
-**Response:** `201 Created`
-
-```json
-{
-  "id": 15,
-  "client_id": 1,
-  "barber_id": 2,
-  "service_id": 3,
-  "date": "2026-09-20",
-  "time": "14:30",
-  "status": "pending_payment", 
-  "total_price": 45.00,
-  "whatsapp_redirect": "https://wa.me/5511999999999?text=Olá%20BarberPro!%20Gostaria%20de%20finalizar%20meu%20agendamento%20(ID:%2015)%20e%20definir%20a%20forma%20de%20pagamento."
-}
-
-```
-
-### PUT /appointments/:id
-
-Atualiza um agendamento (alterar horário, status, notas).
-
-**Body:**
-
-```json
-{
-  "status": "confirmed",
-  "time": "15:00"
-}
-
-```
-
-**Response:** `200 OK`
-
-```json
-{
-  "id": 15,
-  "status": "confirmed",
-  "time": "15:00",
-  "updated_at": "2026-09-15T17:30:00Z"
-}
-
-```
-
-### DELETE /appointments/:id
-
-Cancela um agendamento.
-
-**Response:** `204 No Content`
-
----
-
-## 👥 Clientes
-
-### GET /clients
-
-Lista todos os clientes (Acesso: admin/barber).
-
-**Response:** `200 OK`
+### GET /users
 
 ```json
 [
@@ -197,149 +182,270 @@ Lista todos os clientes (Acesso: admin/barber).
     "id": 1,
     "name": "Davi Ferreira",
     "email": "davi@example.com",
-    "phone": "11999999999"
+    "phone": "5511999998888",
+    "role": "client",
+    "created_at": "2026-12-21T12:00:00.000Z"
   }
 ]
-
 ```
 
-### POST /clients
+### GET /users/barbers
 
-Cadastra um novo cliente manualmente (geralmente usado via `/auth/register`, mas útil para o admin/recepção).
+Mesmo formato, filtrando usuários com `role = "barber"`.
 
-### GET /clients/:id
+### GET /users/clients
 
-Traz os detalhes de um cliente específico junto com seu histórico de agendamentos.
+Mesmo formato, filtrando usuários com `role = "client"`.
 
-### PUT /clients/:id
+### DELETE /users/:id
 
-Atualiza informações cadastrais do cliente.
+**Response `200 OK`**
+
+```json
+{ "message": "Usuário excluído com sucesso" }
+```
+
+Não é possível excluir a própria conta por esta rota nem um cliente com histórico de agendamentos.
 
 ---
 
-## 💈 Profissionais (Barbeiros)
+## 💈 Serviços
+
+### GET /services (pública)
+
+```json
+[
+  {
+    "id": 1,
+    "name": "Corte Degradê",
+    "description": "Corte moderno com degradê",
+    "price": "45.00",
+    "duration_minutes": 30,
+    "is_active": true,
+    "created_at": "2026-12-21T12:00:00.000Z"
+  }
+]
+```
+
+### POST /services
+
+**Body**
+
+```json
+{
+  "name": "Corte Degradê",
+  "description": "Corte moderno com degradê",
+  "price": 45.0,
+  "duration_minutes": 30
+}
+```
+
+**Response `201 Created`** — objeto do serviço criado.
+
+### PUT /services/:id
+
+Aceita os mesmos campos do create (parciais). Retorna o serviço atualizado.
+
+### DELETE /services/:id
+
+**Response `200 OK`**
+
+```json
+{ "message": "Serviço removido com sucesso" }
+```
+
+---
+
+## 📅 Agendamentos
+
+Todas exigem autenticação.
+
+### GET /appointments
+
+```json
+[
+  {
+    "id": 15,
+    "date": "2026-12-22T03:00:00.000Z",
+    "time": "14:30:00",
+    "status": "pending_payment",
+    "total_price": "45.00",
+    "payment_method": null,
+    "client_name": "Davi Ferreira",
+    "barber_name": "Carlos Silva",
+    "service_name": "Corte Degradê"
+  }
+]
+```
+
+### POST /appointments
+
+O `clientId` vem do token, não do body.
+
+**Body**
+
+```json
+{
+  "barberId": 2,
+  "serviceId": 3,
+  "date": "2026-12-22",
+  "time": "14:30",
+  "totalPrice": 45.0,
+  "notes": "Preferência por degradê baixo"
+}
+```
+
+**Response `201 Created`**
+
+```json
+{
+  "message": "Agendamento criado com sucesso",
+  "data": {
+    "appointment": {
+      "id": 15,
+      "client_id": 1,
+      "barber_id": 2,
+      "service_id": 3,
+      "date": "2026-12-22T03:00:00.000Z",
+      "time": "14:30:00",
+      "status": "pending_payment",
+      "total_price": "45.00",
+      "notes": "Preferência por degradê baixo"
+    },
+    "whatsappUrl": "https://wa.me/5511999998888?text=Ol%C3%A1..."
+  }
+}
+```
+
+O `whatsappUrl` é `null` se o barbeiro não tiver telefone cadastrado.
+
+### PUT /appointments/:id
+
+**Body**
+
+```json
+{
+  "date": "2026-12-23",
+  "time": "15:00",
+  "notes": "Nova observação"
+}
+```
+
+**Response `200 OK`** — `{ "message": "Agendamento atualizado com sucesso", "data": { ... } }`
+
+### PATCH /appointments/:id/status
+
+**Body**
+
+```json
+{
+  "status": "confirmed",
+  "paymentMethod": "pix"
+}
+```
+
+`status`: `pending_payment` | `confirmed` | `completed` | `cancelled`.
+`paymentMethod`: `cash` | `credit` | `debit` | `pix` (gravado quando o status é `confirmed` ou `completed`).
+
+**Response `200 OK`** — `{ "message": "Status do agendamento atualizado", "data": { ... } }`
+
+### PATCH /appointments/:id/cancel
+
+Sem body. Não cancela agendamentos já `completed` ou `cancelled`.
+
+**Response `200 OK`** — `{ "message": "Agendamento cancelado com sucesso", "data": { ... } }`
+
+---
+
+## 👨‍💈 Barbeiros
+
+Todas exigem autenticação.
 
 ### GET /barbers
 
-Lista todos os barbeiros disponíveis.
-
-**Response:** `200 OK`
+Lista apenas barbeiros disponíveis (`is_available = true`).
 
 ```json
 [
   {
     "id": 2,
+    "bio": "Especialista em degradê",
+    "commission_rate": "50.00",
+    "is_available": true,
     "name": "Carlos Silva",
-    "bio": "Especialista em cortes modernos e degradê.",
-    "is_available": true
+    "email": "carlos@example.com",
+    "phone": "5511999998888"
   }
 ]
-
 ```
 
-### POST /barbers
+### GET /barbers/profile
 
-Cadastra um novo barbeiro (Acesso restrito: admin).
+Retorna o perfil de barbeiro do usuário logado (`barber_id`, `bio`, `commission_rate`, `is_available`, `user_id`, `name`, `email`, `phone`). Retorna erro se o usuário não tiver perfil de barbeiro.
 
-### GET /barbers/:id/schedule
+### PUT /barbers/profile
 
-Retorna os horários disponíveis e ocupados de um barbeiro para uma data específica.
-
-**Query Params:**
-
-* `date` (Obrigatório: YYYY-MM-DD)
-
-**Response:** `200 OK`
+**Body**
 
 ```json
 {
-  "barber_id": 2,
-  "date": "2026-09-20",
-  "available_slots": ["09:00", "10:00", "14:30", "16:00"],
-  "booked_slots": ["11:00", "15:00"]
+  "bio": "Especialista em degradê e barba",
+  "commission_rate": 50,
+  "phone": "5511999998888"
 }
+```
 
+**Response `200 OK`**
+
+```json
+{
+  "message": "Perfil atualizado com sucesso",
+  "data": { "id": 1, "name": "Carlos Silva", "phone": "5511999998888" }
+}
 ```
 
 ---
 
 ## 💰 Financeiro
 
-### GET /financial/summary
+### GET /financial/dashboard
 
-Traz o resumo financeiro (faturamento, comissões) em um determinado período.
+Calculado diretamente da tabela `appointments` (não existe tabela `financial_transactions` no schema atual).
 
-**Query Params:**
-
-* `period` (ex: 2026-09)
-
-**Response:** `200 OK`
+**Response `200 OK`**
 
 ```json
 {
-  "period": "2026-09",
-  "total_revenue": 5420.00,
-  "total_commissions": 2710.00,
-  "appointments_count": 120
+  "summary": {
+    "totalRevenueMonth": 5420.0,
+    "totalCommissionMonth": 2710.0,
+    "totalAppointmentsMonth": 120
+  },
+  "dailyTrend": [
+    { "day": "2026-12-01T00:00:00.000Z", "total_revenue": "450.00", "total_commission": "225.00", "total_appointments": "10" }
+  ],
+  "paymentMethods": [
+    { "payment_method": "pix", "total_amount": "3200.00", "count": "70" }
+  ],
+  "barberCommissions": [
+    { "barber_name": "Carlos Silva", "commission_rate": "50.00", "total_appointments": "45", "total_revenue_generated": "4200.00", "total_commission_earned": "2100.00" }
+  ]
 }
-
-```
-
-### GET /financial/barber/:id
-
-Relatório financeiro filtrado especificamente pelas transações de um barbeiro.
-
----
-
-## 🔔 Notificações
-
-### POST /notifications/send
-
-Envia uma notificação manual ou acionada pelo sistema (e-mail/WhatsApp).
-
-**Body:**
-
-```json
-{
-  "user_id": 1,
-  "type": "appointment_reminder",
-  "channel": "email", // "email" ou "whatsapp"
-  "message": "Seu agendamento é amanhã às 14:30"
-}
-
-```
-
-**Response:** `200 OK`
-
-```json
-{
-  "success": true,
-  "message": "Notificação processada com sucesso."
-}
-
 ```
 
 ---
 
-## 📊 Dashboard
-
-### GET /dashboard/stats
-
-Retorna as estatísticas gerais formatadas para exibição rápida no painel administrativo.
-
-**Response:** `200 OK`
+## ⚠️ Formato de erro
 
 ```json
 {
-  "today_appointments": 8,
-  "pending_appointments": 3,
-  "monthly_revenue": 5420.00,
-  "active_clients": 145,
-  "top_barber": {
-    "id": 2,
-    "name": "Carlos Silva",
-    "appointments_count": 45
-  }
+  "message": "E-mail ou senha inválidos",
+  "error": "E-mail ou senha inválidos"
 }
-
 ```
+
+- `400` — erro de regra de negócio ou constraint do banco (ex.: e-mail duplicado, horário ocupado).
+- `401` — token ausente/inválido.
+- `500` — erro interno (em produção a mensagem real é ocultada).
+
+O campo `error` só aparece em desenvolvimento (`NODE_ENV=development`).
