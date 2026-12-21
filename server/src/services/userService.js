@@ -1,3 +1,4 @@
+const bcrypt = require('bcryptjs')
 const pool = require('../database/pool')
 const userRepository = require('../repositories/userRepository')
 
@@ -14,6 +15,36 @@ const userService = {
     getClients: async () => {
         const users = await userRepository.findAll()
         return users.filter(user => user.role === 'client')
+    },
+
+    createClient: async (clientData) => {
+        // role nunca vem do body: o cadastro pelo painel sempre cria "client".
+        const existingUser = await userRepository.findByEmail(clientData.email)
+        if (existingUser) {
+            const error = new Error('Já existe um usuário com este e-mail')
+            error.statusCode = 409
+            throw error
+        }
+
+        const passwordHash = await bcrypt.hash(clientData.password, 10)
+
+        try {
+            return await userRepository.create({
+                name: clientData.name,
+                email: clientData.email,
+                passwordHash,
+                role: 'client',
+                phone: clientData.phone || null
+            })
+        } catch (error) {
+            // Corrida entre a checagem acima e o INSERT: a UNIQUE de email vira 409.
+            if (error.code === '23505') {
+                const conflict = new Error('Já existe um usuário com este e-mail')
+                conflict.statusCode = 409
+                throw conflict
+            }
+            throw error
+        }
     },
 
     deleteUser: async (id, currentUserId) => {

@@ -2,6 +2,7 @@ const express = require('express')
 const router = express.Router()
 const userController = require('../controllers/userController')
 const authMiddleware = require('../middlewares/authMiddleware')
+const authorizeRole = require('../middlewares/authorizeRole')
 
 /**
  * @swagger
@@ -17,7 +18,7 @@ const authMiddleware = require('../middlewares/authMiddleware')
  *       401:
  *         description: Não autorizado
  */
-router.get('/', authMiddleware, userController.getAll)
+router.get('/', authMiddleware, authorizeRole('barber', 'admin'), userController.getAll)
 
 /**
  * @swagger
@@ -45,7 +46,7 @@ router.get('/barbers', authMiddleware, userController.getBarbers)
  *       200:
  *         description: Lista de clientes
  */
-router.get('/clients', authMiddleware, userController.getClients)
+router.get('/clients', authMiddleware, authorizeRole('barber', 'admin'), userController.getClients)
 
 /**
  * @swagger
@@ -72,6 +73,6 @@ router.get('/clients', authMiddleware, userController.getClients)
  *       404:
  *         description: Usuário não encontrado
  */
-router.delete('/:id', authMiddleware, userController.delete)
+router.delete('/:id', authMiddleware, authorizeRole('barber', 'admin'), userController.delete)
 
 module.exports = router

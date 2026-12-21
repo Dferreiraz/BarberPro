@@ -1,6 +1,7 @@
 require('dotenv').config()
 const express = require('express')
 const cors = require('cors')
+const helmet = require('helmet')
 const pool = require('./database/pool')
 const logger = require('./config/logger')
 const swaggerUi = require('swagger-ui-express')
@@ -13,11 +14,15 @@ const serviceRoutes = require('./routes/serviceRoutes')
 const appointmentRoutes = require('./routes/appointmentRoutes')
 const barberRoutes = require('./routes/barberRoutes')
 const financialRoutes = require('./routes/financialRoutes')
+const clientRoutes = require('./routes/clientRoutes')
 
 // Importação dos Middlewares
 const errorMiddleware = require('./middlewares/errorMiddleware')
 
 const app = express()
+
+// Cabeçalhos de segurança HTTP (antes das rotas).
+app.use(helmet())
 
 const allowedOrigins = process.env.CORS_ORIGIN 
     ? process.env.CORS_ORIGIN.split(',') 
@@ -38,7 +43,20 @@ app.use(cors({
 }))
 
 app.use(express.json())
-app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec))
+// O Swagger UI usa scripts/estilos inline: relaxa apenas o CSP desta rota.
+app.use(
+    '/api-docs',
+    helmet.contentSecurityPolicy({
+        directives: {
+            defaultSrc: ["'self'"],
+            scriptSrc: ["'self'", "'unsafe-inline'"],
+            styleSrc: ["'self'", "'unsafe-inline'"],
+            imgSrc: ["'self'", 'data:']
+        }
+    }),
+    swaggerUi.serve,
+    swaggerUi.setup(swaggerSpec)
+)
 
 // Registro das Rotas
 app.use('/auth', authRoutes)
@@ -47,9 +65,15 @@ app.use('/services', serviceRoutes)
 app.use('/appointments', appointmentRoutes)
 app.use('/barbers', barberRoutes)
 app.use('/financial', financialRoutes)
+app.use('/clients', clientRoutes)
 
 app.get('/', (req, res) => {
     res.json({ message: 'BarberPro API está rodando!' })
+})
+
+// Handler 404 global para rotas não encontradas.
+app.use((req, res, next) => {
+    res.status(404).json({ success: false, message: 'Rota não encontrada' })
 })
 
 app.use(errorMiddleware)

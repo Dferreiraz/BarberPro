@@ -1,12 +1,33 @@
 # 🗺️ Roadmap - BarberPro
 
-## Visão Geral
-Desenvolvimento em **4 fases**, do MVP ao produto completo.
+## Legenda
+
+- ✅ **Implementado** e disponível no repositório
+- 🚧 **Parcial** (existe, mas com limitações)
+- 📋 **Planejado** (documentado, ainda não implementado)
 
 ---
 
-## 🧱 Fase 1: Fundação 
-**Objetivo:** Estrutura base, autenticação e CRUD principal.
+## 📊 Status atual
+
+| Item | Status |
+|---|---|
+| Autenticação JWT (registro, login, `/auth/me`, recuperação de senha) | ✅ |
+| CRUD de agendamentos, clientes, barbeiros e serviços | ✅ |
+| Dashboard financeiro (faturamento, comissões, formas de pagamento) | ✅ |
+| Deploy (Vercel + Render + Neon) | ✅ |
+| PWA (manifest + service worker) | ✅ |
+| RBAC no backend (middleware `authorizeRole`) | ✅ |
+| Cadastro de clientes pelo painel (barbeiro/admin) | ✅ |
+| Validação de entrada com Zod (rotas principais) | ✅ |
+| Testes automatizados | ❌ |
+| CI/CD com GitHub Actions | ❌ |
+
+---
+
+## 🧱 Fase 1: Fundação
+
+**Objetivo:** estrutura base, autenticação e CRUD principal.
 
 ### ⚙️ Backend
 - [x] Configurar projeto Node.js + Express
@@ -14,7 +35,7 @@ Desenvolvimento em **4 fases**, do MVP ao produto completo.
 - [x] Implementar autenticação JWT (register/login)
 - [x] CRUD de usuários (clientes e barbeiros)
 - [x] CRUD de serviços
-- [x] Middleware de autenticação e autorização
+- [x] Middleware de autenticação
 
 ### 💻 Frontend
 - [x] Configurar React + Vite + Tailwind CSS
@@ -24,128 +45,122 @@ Desenvolvimento em **4 fases**, do MVP ao produto completo.
 - [x] Dark mode funcional
 
 ### 🧪 Testes
-- [x] Testes unitários de autenticação
+- [ ] Testes automatizados (planejados; não existem no repositório)
 - [x] Testes manuais de integração
 
-**Entregável:** Sistema de login funcional com CRUD básico.
+**Entregável:** sistema de login funcional com CRUD básico. ✅
 
 ---
 
 ## 📅 Fase 2: Agendamentos e WhatsApp
-**Objetivo:** Core do negócio - sistema de agendamentos com fechamento via WhatsApp.
+
+**Objetivo:** core do negócio com fechamento via WhatsApp.
 
 ### ⚙️ Backend
-- [x] CRUD de agendamentos (Create, Read, Update, Delete).
-- [x] Lógica de validação de disponibilidade (evitar conflitos de horário).
-- [x] Endpoint que retorna a URL de redirecionamento para o WhatsApp do barbeiro (`wa.me`) com mensagem pré-formatada.
-- [x] Atualização de status do agendamento (`pending_payment` -> `confirmed` -> `completed`).
+- [x] CRUD de agendamentos
+- [x] Validação de disponibilidade (evitar conflitos de horário)
+- [x] Endpoint que retorna a URL `wa.me` com mensagem pré-formatada
+- [x] Atualização de status (`pending_payment` → `confirmed` → `completed`)
 
 ### 💻 Frontend
-- [x] Calendário visual ou seletor de data/hora intuitivo.
-- [x] Resumo do agendamento antes da confirmação.
-- [x] Lógica de redirecionamento para o WhatsApp (`window.open(whatsapp_url, '_blank')`).
-- [x] Dashboard de agendamentos para o barbeiro (com botão para marcar como "Pago/Confirmado").
+- [x] Calendário visual / seletor de data e hora
+- [x] Resumo do agendamento antes da confirmação
+- [x] Redirecionamento para o WhatsApp
+- [x] Dashboard de agendamentos
 
 ### 🧪 Testes
-- [x] Testes de validação de disponibilidade
-- [x] Testes de conflitos de horário
+- [ ] Testes de validação de disponibilidade (planejados)
+- [ ] Testes de conflitos de horário (planejados)
 
-**Entregável:** Sistema completo de agendamentos funcional.
+**Entregável:** sistema de agendamentos funcional. ✅
 
 ---
 
-## 💰 Fase 3: Financeiro Simplificado e Gestão de Clientes
-**Objetivo:** Controle de caixa e lembretes, sem gateway de pagamento complexo.
+## 💰 Fase 3: Financeiro e Gestão de Clientes
+
+**Objetivo:** controle de caixa e gestão de clientes.
 
 ### ⚙️ Backend
-- [x] Relatórios de faturamento baseados nos agendamentos com status `completed` ou `confirmed`.
-- [x] Cálculo automático de comissões com base no `total_price` e `commission_rate` do barbeiro.
+- [x] Relatórios de faturamento baseados em agendamentos `confirmed`/`completed`
+- [x] Cálculo automático de comissões por barbeiro
 - [x] Listagem e gestão de clientes
 
 ### 💻 Frontend
-- [x] Dashboard financeiro (gráficos de faturamento diário/mensal).
-- [x] Tela de fechamento de caixa diário.
-- [x] Configurações de perfil do barbeiro (incluir campo para número do WhatsApp).
+- [x] Dashboard financeiro com gráficos
+- [ ] Tela dedicada de fechamento de caixa diário (o dashboard mostra o fluxo diário, mas não há fechamento de caixa)
+- [x] Configurações de perfil do barbeiro (incluindo WhatsApp)
 
 ### 🧪 Testes
-- [x] Testes de cálculo de comissões
-- [x] Testes de envio de e-mail (mock)
+- [ ] Testes de cálculo de comissões (planejados)
+- [ ] Testes de envio de e-mail (não aplicável: não há envio de e-mail implementado)
 
-**Entregável:** Sistema financeiro completo com notificações automáticas.
+**Entregável:** dashboard financeiro funcional. ✅
 
 ---
 
-## 🚀 Fase 4: Polimento e Deploy 
-**Objetivo:** Produção, performance e experiência do usuário.
+## 🚀 Fase 4: Polimento e Deploy
+
+**Objetivo:** produção, performance e experiência do usuário.
 
 ### ⚙️ Backend
-- [x] Otimização de queries (índices, explain analyze)
-- [x] Rate limiting em endpoints críticos
+- [x] Índices no banco
+- [x] Rate limiting nas rotas de autenticação
 - [x] Logging estruturado (Winston)
-- [x] Tratamento robusto de erros
-- [x] Documentação da API (Swagger/OpenAPI)
+- [x] Tratamento robusto de erros (middleware central)
+- [x] Documentação da API (Swagger)
 
 ### 💻 Frontend
-- [x] Animações e transições suaves
+- [x] Animações e transições
 - [x] Loading states e skeleton screens
-- [x] Validação de formulários em tempo real
-- [x] Responsividade mobile completa
-- [x] PWA (Progressive Web App) - opcional
+- [x] Validação de formulários (manual/HTML5, não Zod)
+- [x] Responsividade mobile
+- [x] PWA
 
 ### 🚀 Deploy
-- [ ] Configurar Render + Vercel (backend + frontend)
-- [ ] Configurar variáveis de ambiente em produção
-- [ ] Testes de carga básicos
-- [ ] Monitoramento (logs, uptime) 
+- [x] Render + Vercel + Neon
+- [x] Variáveis de ambiente em produção
+- [ ] Testes de carga
+- [ ] Monitoramento (logs, uptime)
 
 ### 📄 Documentação
 - [x] README completo
 - [x] Guia de contribuição
-- [x] Documentação de API pública
+- [x] Documentação de API (Swagger + `docs/api.md`)
 
-**Entregável:** Produto em produção, pronto para uso real.
+**Entregável:** aplicação publicada e documentada. ✅
 
 ---
 
-## 🎨 Funcionalidades Futuras (Pós-MVP)
+## 🔧 Lacunas técnicas conhecidas
 
-### 🌟 Fase 5: Avançado
+- **Migrations:** schema aplicado manualmente; `financial_transactions` e `reset_token` divergem do código.
+- **Testes e CI:** não há testes automatizados nem pipeline no GitHub Actions.
+- **Sessão JWT:** token de 7 dias em `localStorage`, sem refresh token nem revogação.
+- **Rate limiting:** aplicado apenas às rotas de `/auth`.
+- **Recuperação de senha:** no modo MVP o código é retornado na resposta HTTP em vez de enviado por e-mail.
+- **RBAC:** barbeiro e admin compartilham as mesmas permissões administrativas; não há permissões granulares.
+
+---
+
+## 🎨 Funcionalidades Futuras
+
 - [ ] App mobile (React Native)
-- [ ] Integração com WhatsApp (Twilio)
+- [ ] Integração com WhatsApp via API oficial/Twilio
 - [ ] Sistema de fidelidade (pontos, descontos)
 - [ ] Galeria de fotos (antes/depois)
 - [ ] Avaliações e reviews de clientes
 - [ ] Múltiplas unidades (franquias)
-
-### 🤖 Fase 6: IA e Automação
-- [ ] Recomendação de horários baseada em histórico
-- [ ] Previsão de faturamento
-- [ ] Chatbot para agendamento automático
-- [ ] Análise de sentimentos em reviews
-
----
-
-## 📊 Métricas de Sucesso
-
-### Técnicas
-- ✅ Cobertura de testes: > 70%
-- ✅ Tempo de resposta API: < 200ms (p95)
-- ✅ Uptime: > 99%
-
-### Negócio
-- ✅ Tempo para criar agendamento: < 30 segundos
-- ✅ Taxa de no-show reduzida em 50% (com lembretes)
-- ✅ Satisfação do usuário (NPS): > 8
+- [ ] Recomendação de horários e previsão de faturamento (IA)
+- [ ] Chatbot de agendamento
 
 ---
 
 ## ✅ Critérios de Pronto (Definition of Done)
 
-Para cada funcionalidade ser considerada "pronta":
-- [ ] Código revisado (self-review + peer review)
+Para uma funcionalidade ser considerada pronta:
+
 - [ ] Testes automatizados passando
-- [ ] Documentação atualizada (se aplicável)
-- [ ] Deploy em staging testado
-- [ ] Sem erros no console (frontend e backend)
+- [ ] Documentação atualizada
 - [ ] Responsivo em mobile e desktop
-- [ ] Acessibilidade básica (ARIA labels, contraste)
+- [ ] Sem erros no console (frontend e backend)
+- [ ] Revisão de código

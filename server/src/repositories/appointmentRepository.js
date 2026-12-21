@@ -1,5 +1,16 @@
 const pool = require('../database/pool')
 
+const appointmentSelect = `
+    SELECT a.id, a.client_id, a.barber_id, a.service_id, a.date, a.time, a.status,
+        a.total_price, a.payment_method, a.notes,
+        u.name AS client_name, b_user.name AS barber_name, s.name AS service_name
+    FROM appointments a
+    JOIN users u ON a.client_id = u.id
+    JOIN barbers b ON a.barber_id = b.id
+    JOIN users b_user ON b.user_id = b_user.id
+    JOIN services s ON a.service_id = s.id
+`
+
 const appointmentRepository = {
     checkAvailability: async (barberId, date, time) => {
         const query = `
@@ -30,7 +41,7 @@ const appointmentRepository = {
 
     findByIdWithDetails: async (id) => {
         const query = `
-            SELECT a.id, a.date, a.time, a.status, a.total_price, a.notes, a.payment_method,
+            SELECT a.id, a.client_id, a.date, a.time, a.status, a.total_price, a.notes, a.payment_method,
                 u.name AS client_name, u.phone AS client_phone,
                 b_user.name AS barber_name, b_user.phone AS barber_phone,
                 s.name AS service_name
@@ -46,17 +57,15 @@ const appointmentRepository = {
     },
 
     findAll: async () => {
-        const query = `
-            SELECT a.id, a.date, a.time, a.status, a.total_price, a.payment_method,
-                u.name AS client_name, b_user.name AS barber_name, s.name AS service_name
-            FROM appointments a
-            JOIN users u ON a.client_id = u.id
-            JOIN barbers b ON a.barber_id = b.id
-            JOIN users b_user ON b.user_id = b_user.id
-            JOIN services s ON a.service_id = s.id
-            ORDER BY a.date DESC, a.time DESC
-        `
-        const { rows } = await pool.query(query)
+        const { rows } = await pool.query(`${appointmentSelect} ORDER BY a.date DESC, a.time DESC`)
+        return rows
+    },
+
+    findByClientId: async (clientId) => {
+        const { rows } = await pool.query(
+            `${appointmentSelect} WHERE a.client_id = $1 ORDER BY a.date DESC, a.time DESC`,
+            [clientId]
+        )
         return rows
     },
 

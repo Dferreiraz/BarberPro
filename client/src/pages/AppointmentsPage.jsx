@@ -267,7 +267,14 @@ export default function AppointmentsPage() {
                 ))}
                 {appointments.length === 0 && (
                     <div className="text-center text-gray-500 py-10 bg-[var(--color-surface)] rounded-lg border border-[#2A2A2A] border-dashed">
-                        Nenhum agendamento encontrado.
+                        <p>Nenhum agendamento ainda.</p>
+                        <button
+                            type="button"
+                            onClick={() => setShowForm(true)}
+                            className="mt-4 min-h-[44px] px-4 py-2 bg-[var(--color-primary)] text-black font-bold rounded hover:opacity-90 transition"
+                        >
+                            + Criar o primeiro
+                        </button>
                     </div>
                 )}
             </div>

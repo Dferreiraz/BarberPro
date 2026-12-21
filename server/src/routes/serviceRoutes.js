@@ -2,6 +2,9 @@ const express = require('express')
 const router = express.Router()
 const serviceController = require('../controllers/serviceController')
 const authMiddleware = require('../middlewares/authMiddleware')
+const authorizeRole = require('../middlewares/authorizeRole')
+const validate = require('../middlewares/validate')
+const { createServiceSchema, updateServiceSchema } = require('../validators/serviceValidator')
 
 /**
  * @swagger
@@ -39,7 +42,7 @@ router.get('/', serviceController.getAll)
  *       201:
  *         description: Serviço criado com sucesso
  */
-router.post('/', authMiddleware, serviceController.create)
+router.post('/', authMiddleware, authorizeRole('barber', 'admin'), validate(createServiceSchema), serviceController.create)
 
 /**
  * @swagger
@@ -67,7 +70,7 @@ router.post('/', authMiddleware, serviceController.create)
  *       200:
  *         description: Serviço atualizado
  */
-router.put('/:id', authMiddleware, serviceController.update)
+router.put('/:id', authMiddleware, authorizeRole('barber', 'admin'), validate(updateServiceSchema), serviceController.update)
 
 /**
  * @swagger
@@ -86,6 +89,6 @@ router.put('/:id', authMiddleware, serviceController.update)
  *       200:
  *         description: Serviço excluído com sucesso
  */
-router.delete('/:id', authMiddleware, serviceController.delete)
+router.delete('/:id', authMiddleware, authorizeRole('barber', 'admin'), serviceController.delete)
 
 module.exports = router

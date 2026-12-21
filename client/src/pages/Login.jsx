@@ -63,10 +63,23 @@ export default function Login() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-[var(--color-background)] p-4">
+    <div
+      className="min-h-screen flex items-center justify-center p-4"
+      style={{
+        backgroundColor: 'var(--color-background)',
+        backgroundImage: 'linear-gradient(180deg, rgba(212, 175, 55, 0.16) 0%, rgba(10, 10, 10, 0) 45%)',
+      }}
+    >
       <div className="bg-[var(--color-surface)] p-8 rounded-lg shadow-lg w-full max-w-md border border-[#2A2A2A]">
-        <h2 className="text-2xl font-bold text-[var(--color-primary)] mb-6 text-center">
-          Login BarberPro
+        <div className="flex flex-col items-center mb-6">
+          <div className="w-14 h-14 rounded-full bg-[var(--color-primary)]/10 border border-[var(--color-primary)]/40 flex items-center justify-center mb-3">
+            <span className="text-3xl" aria-hidden="true">💈</span>
+          </div>
+          <span className="text-xl font-extrabold tracking-wide text-[var(--color-primary)]">BarberPro</span>
+        </div>
+
+        <h2 className="text-lg font-semibold text-[var(--color-text)] mb-6 text-center">
+          Acesse sua conta
         </h2>
         
         {apiError && (
@@ -77,8 +90,9 @@ export default function Login() {
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="block text-sm mb-1 text-[var(--color-text)]">E-mail</label>
+            <label htmlFor="login-email" className="block text-sm mb-1 text-[var(--color-text)]">E-mail</label>
             <input 
+              id="login-email"
               type="email" 
               value={email}
               onChange={handleEmailChange}
@@ -90,8 +104,9 @@ export default function Login() {
           </div>
 
           <div>
-            <label className="block text-sm mb-1 text-[var(--color-text)]">Senha</label>
+            <label htmlFor="login-password" className="block text-sm mb-1 text-[var(--color-text)]">Senha</label>
             <input 
+              id="login-password"
               type="password" 
               value={password}
               onChange={handlePasswordChange}
@@ -105,7 +120,7 @@ export default function Login() {
           <button 
             type="submit"
             disabled={!isFormValid || loading}
-            className="w-full bg-[var(--color-primary)] text-black font-bold py-2 rounded hover:opacity-90 transition disabled:opacity-50 disabled:cursor-not-allowed"
+            className="w-full min-h-[44px] bg-[var(--color-primary)] text-black font-bold py-2 rounded hover:opacity-90 transition disabled:cursor-not-allowed disabled:hover:opacity-100"
           >
             {loading ? 'Entrando...' : 'Entrar'}
           </button>

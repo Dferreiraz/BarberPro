@@ -1,31 +1,39 @@
 # 🏗️ Architecture - BarberPro
 
 ## Visão Geral
-Sistema full-stack de gestão para barbearias, construído com arquitetura limpa (Clean Architecture) e princípios SOLID.
+
+Sistema full-stack de gestão para barbearias, separado em três blocos: SPA React (`client/`), API REST Express (`server/`) e PostgreSQL (`database/`). O backend organiza cada domínio em `routes → controllers → services → repositories`, com acesso ao banco via pool do `pg`.
 
 ---
 
 ## Stack Tecnológico
 
 ### Frontend
-- **React 18** com Vite
-- **Tailwind CSS** para estilização
-- **React Router** para navegação
+
+- **React 19** com **Vite 8**
+- **Tailwind CSS 4** para estilização
+- **React Router DOM 7** para navegação
 - **Axios** para requisições HTTP
-- **Zustand** para gerenciamento de estado
-- **React Hook Form** + **Zod** para validação
+- **Zustand 5** para estado global (autenticação)
+- **Recharts** para os gráficos do módulo financeiro
+- **date-fns** para manipulação de datas
+- **vite-plugin-pwa** para o manifest e service worker
 
 ### Backend
-- **Node.js 22** com Express
-- **PostgreSQL** (Neon/Supabase) para banco de dados
-- **JWT** para autenticação
-- **Nodemailer** para e-mails
-- **Twilio API** para WhatsApp (opcional)
+
+- **Node.js** com **Express 5**
+- **PostgreSQL** via `pg` (SQL puro, sem ORM)
+- **JWT** (`jsonwebtoken`) para autenticação
+- **bcryptjs** para hash de senhas
+- **Winston** para logs estruturados
+- **Swagger** (`swagger-jsdoc` + `swagger-ui-express`) em `/api-docs`
+- **cors** com allowlist e **express-rate-limit** nas rotas de autenticação
 
 ### Infraestrutura
-- **Docker** e **Docker Compose**
-- **Render** para deploy
-- **Neon** para PostgreSQL cloud
+
+- **Vercel** para o frontend
+- **Render** para a API
+- **Neon** para o PostgreSQL em produção
 
 ---
 
@@ -33,80 +41,93 @@ Sistema full-stack de gestão para barbearias, construído com arquitetura limpa
 
 ```text
 BarberPro/
-├── server/
-│   ├── src/
-│   │   ├── controllers/      # Lógica de roteamento HTTP
-│   │   ├── services/         # Regras de negócio
-│   │   ├── repositories/     # Acesso ao banco de dados
-│   │   ├── middlewares/      # Auth, validation, error handling
-│   │   ├── routes/           # Definição de rotas
-│   │   ├── utils/            # Funções auxiliares
-│   │   ├── database/         # Configuração do Pool PostgreSQL
-│   │   └── server.js         # Entry point
-│   ├── tests/                # Testes automatizados (Jest)
-│   └── .env
 ├── client/
-│   ├── src/
-│   │   ├── components/       # Componentes reutilizáveis
-│   │   ├── pages/            # Páginas da aplicação
-│   │   ├── hooks/            # Custom hooks
-│   │   ├── services/         # Chamadas à API
-│   │   ├── store/            # Zustand store
-│   │   └── App.jsx
-│   └── package.json
+│   └── src/
+│       ├── components/      # Layout, Header, Sidebar, ProtectedRoute, Skeleton...
+│       ├── pages/           # Login, Register, Dashboard, Appointments, Clients...
+│       ├── services/        # Chamadas à API (axios)
+│       ├── store/           # Zustand (useAuthStore)
+│       ├── App.jsx          # Rotas
+│       └── main.jsx         # Entry point
+├── server/
+│   └── src/
+│       ├── config/          # logger (Winston), swagger
+│       ├── controllers/     # Lógica HTTP (req/res)
+│       ├── services/        # Regras de negócio
+│       ├── repositories/    # SQL / acesso ao banco
+│       ├── middlewares/     # auth, error handling
+│       ├── routes/          # Definição das rotas
+│       ├── database/        # Pool PostgreSQL
+│       └── server.js        # Entry point
 ├── database/
-│   └── schema.sql            # Schema do PostgreSQL
-├── docs/                     # Documentação
-├── docker-compose.yml
-└── README.md
-
+│   └── schema.sql           # Schema do PostgreSQL
+├── docs/                    # Documentação técnica
+├── README.md
+└── CONTRIBUTING.md
 ```
 
 ---
 
 ## Fluxo de Dados
 
-### Agendamento de Horário
+```mermaid
+graph LR
+    A["Cliente React<br/>Vite + Tailwind"] -->|"HTTP/REST + JWT"| B["API Express"]
+    B -->|"SQL parametrizado"| C[("PostgreSQL")]
+    B -->|"Token JWT"| A
+```
 
-1. **Cliente seleciona serviço** → Frontend busca serviços disponíveis
-2. **Cliente escolhe barbeiro** → Frontend busca horários livres (`GET /barbers/:id/schedule`)
-3. **Cliente confirma agendamento** → `POST /appointments`
-4. **Backend valida disponibilidade** → Repository verifica conflitos
-5. **Backend cria agendamento** → `INSERT INTO appointments`
-6. **Backend envia notificação** → Service de notificações (e-mail/WhatsApp)
-7. **Frontend atualiza lista** → `GET /appointments`
+### Agendamento de horário
+
+1. Cliente autenticado seleciona serviço, barbeiro, data e hora.
+2. Frontend envia `POST /appointments` com o token JWT.
+3. `authMiddleware` valida o token e injeta `req.userId`.
+4. `appointmentService` verifica disponibilidade no repositório.
+5. Repositório insere o agendamento e busca os detalhes completos.
+6. Service monta a URL `wa.me` com os dados do agendamento.
+7. Frontend recebe o agendamento e o link do WhatsApp.
 
 ---
 
 ## Camadas da Arquitetura
 
-### 1. Controller Layer
+```mermaid
+graph LR
+    R["Routes"] --> CT["Controllers"]
+    CT --> S["Services"]
+    S --> RP["Repositories"]
+    RP --> P[("pg Pool")]
+    P --> DB[("PostgreSQL")]
+```
 
-* Recebe requisições HTTP
-* Valida dados de entrada
-* Chama Services
-* Retorna respostas HTTP
+### 1. Routes
 
-### 2. Service Layer
+- Define método, caminho e middlewares de cada endpoint.
+- Protege grupos inteiros com `router.use(authMiddleware)`.
+- Concentra os comentários Swagger.
 
-* Contém regras de negócio
-* Orquestra múltiplos Repositories
-* Lida com transações
-* Exemplo: `AppointmentService.createAppointment()`
+### 2. Controllers
 
-### 3. Repository Layer
+- Recebem a requisição HTTP.
+- Extraem `params`, `body` e dados do token.
+- Chamam os services e devolvem a resposta com status code.
+- Encaminham erros para o middleware central (`next(error)`).
 
-* Acesso exclusivo ao banco de dados
-* Queries SQL
-* Retorna dados brutos
-* Exemplo: `AppointmentRepository.findByDate()`
+### 3. Services
 
-### 4. Middleware Layer
+- Contêm as regras de negócio.
+- Exemplos: verificar conflito de horário, calcular comissões, impedir exclusão de cliente com histórico, gerar URL do WhatsApp.
 
-* Autenticação JWT
-* Validação de dados (Zod)
-* Tratamento de erros
-* Logging
+### 4. Repositories
+
+- Único ponto de acesso ao banco.
+- Executam SQL parametrizado com `pool.query`.
+- Retornam dados brutos.
+
+### 5. Middleware Layer
+
+- `authMiddleware`: valida o JWT e popula `req.userId` e `req.userRole`.
+- `errorMiddleware`: mapeia erros para status HTTP, registra via Winston e oculta detalhes em produção.
 
 ---
 
@@ -114,78 +135,30 @@ BarberPro/
 
 ### Repository Pattern
 
-Isola o acesso ao banco de dados, facilitando testes e manutenção.
+O acesso ao banco fica isolado em `repositories/`, mantendo services testáveis e as queries centralizadas.
 
-```javascript
-// Repository
-class AppointmentRepository {
-  async findByDate(date, barberId) {
-    const { rows } = await pool.query(
-      'SELECT * FROM appointments WHERE date = $1 AND barber_id = $2',
-      [date, barberId]
-    );
-    return rows;
-  }
-}
+### Separação em camadas
 
-// Service
-class AppointmentService {
-  constructor(appointmentRepo) {
-    this.appointmentRepo = appointmentRepo;
-  }
-
-  async createAppointment(data) {
-    // Valida disponibilidade
-    const existing = await this.appointmentRepo.findByDate(data.date, data.barber_id);
-    if (existing.length > 0) {
-      throw new Error('Horário indisponível');
-    }
-    // Cria agendamento
-    return await this.appointmentRepo.create(data);
-  }
-}
-
-```
-
-### Dependency Injection
-
-Services recebem Repositories via construtor, facilitando testes automatizados e o mock de dependências.
+Controllers não executam SQL; repositories não conhecem HTTP. Cada camada tem uma responsabilidade única.
 
 ---
 
-## Segurança
+## Segurança (estado atual)
 
-### Autenticação
-
-* JWT com refresh token
-* Senhas hasheadas com bcrypt (10 rounds)
-* Middleware de autenticação em rotas protegidas
-
-### Validação
-
-* Zod schema validation em todos os inputs
-* Sanitização de dados para prevenir SQL injection
-* Rate limiting em endpoints críticos
-
-### Autorização
-
-* Roles: `admin`, `barber`, `client`
-* Middleware de autorização verifica permissões (Ex: apenas admin pode deletar usuários)
+- **Autenticação:** JWT assinado com `JWT_SECRET`, expiração de 7 dias.
+- **Senhas:** bcrypt com 10 rounds.
+- **Armazenamento do token (frontend):** `localStorage` (`@BarberPro:token`).
+- **Autorização:** RBAC no backend via `authorizeRole(...roles)` (aplicado após o `authMiddleware`), além da restrição de rotas por perfil no frontend (`ProtectedRoute`). Clientes só acessam os próprios agendamentos; listagens e mutações administrativas exigem `barber`/`admin`.
+- **CORS:** allowlist configurável por `CORS_ORIGIN`.
+- **Rate limiting:** aplicado às rotas de `/auth`.
+- **SQL injection:** queries parametrizadas em toda a camada de repositories.
 
 ---
 
-## Escalabilidade
+## Deploy
 
-### Horizontal
+- **Frontend:** Vercel (build `vite build` em `client/`).
+- **Backend:** Render (Node, `npm start` em `server/`).
+- **Banco:** Neon PostgreSQL (conexão via `DATABASE_URL` com SSL).
 
-* Stateless API (JWT não requer sessão armazenada no backend)
-* Pool de conexões PostgreSQL
-* Cache de consultas frequentes (Redis - previsto para o futuro)
-
-### Vertical
-
-* Índices otimizados no banco de dados
-* Queries SQL refinadas
-* Paginação em todas as listagens grandes
-
-```
+As variáveis de ambiente são configuradas nos painéis de cada serviço; nenhum segredo é versionado no repositório.

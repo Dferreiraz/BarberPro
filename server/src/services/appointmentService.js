@@ -1,8 +1,31 @@
 const appointmentRepository = require('../repositories/appointmentRepository')
+const serviceRepository = require('../repositories/serviceRepository')
+
+// Cliente só pode editar/cancelar os próprios agendamentos; barbeiro/admin, todos.
+const assertCanManageAppointment = (appointment, userId, role) => {
+    if (role !== 'client') return
+
+    if (Number(appointment.client_id) !== Number(userId)) {
+        const error = new Error('Acesso negado')
+        error.statusCode = 403
+        throw error
+    }
+}
 
 const appointmentService = {
     createAppointment: async (appointmentData) => {
-        // 1. Regra de Negócio: Verificar disponibilidade
+        // 1. Preço vem do banco: totalPrice enviado pelo cliente é ignorado.
+        const service = await serviceRepository.findById(appointmentData.serviceId)
+
+        if (!service) {
+            const error = new Error('Serviço não encontrado')
+            error.statusCode = 404
+            throw error
+        }
+
+        const totalPrice = service.price
+
+        // 2. Regra de Negócio: Verificar disponibilidade
         const isBusy = await appointmentRepository.checkAvailability(
             appointmentData.barberId,
             appointmentData.date,
@@ -13,8 +36,8 @@ const appointmentService = {
             throw new Error('Este horário já está reservado para este barbeiro.')
         }
 
-        // 2. Criar o agendamento (status padrão no banco já é 'pending_payment')
-        const newAppointment = await appointmentRepository.create(appointmentData)
+        // 3. Criar o agendamento (status padrão no banco já é 'pending_payment')
+        const newAppointment = await appointmentRepository.create({ ...appointmentData, totalPrice })
 
         // 3. Buscar detalhes completos para gerar o link do WhatsApp
         const details = await appointmentRepository.findByIdWithDetails(newAppointment.id)
@@ -42,7 +65,11 @@ const appointmentService = {
         }
     },
 
-    getAllAppointments: async () => {
+    getAllAppointments: async (userId, role) => {
+        // Cliente recebe apenas os próprios agendamentos; barbeiro/admin, todos.
+        if (role === 'client') {
+            return await appointmentRepository.findByClientId(userId)
+        }
         return await appointmentRepository.findAll()
     },
 
@@ -60,7 +87,14 @@ const appointmentService = {
         return updated
     },
 
-        cancelAppointment: async (id) => {
+    cancelAppointment: async (id, userId, role) => {
+        const current = await appointmentRepository.findByIdWithDetails(id)
+        if (!current) {
+            throw new Error('Agendamento não encontrado.')
+        }
+
+        assertCanManageAppointment(current, userId, role)
+
         const cancelled = await appointmentRepository.cancel(id)
         if (!cancelled) {
             throw new Error('Agendamento não encontrado ou não pode ser cancelado.')
@@ -68,12 +102,14 @@ const appointmentService = {
         return cancelled
     },
 
-    updateAppointment: async (id, appointmentData) => {
+    updateAppointment: async (id, appointmentData, userId, role) => {
         // Buscar o agendamento atual
         const current = await appointmentRepository.findByIdWithDetails(id)
         if (!current) {
             throw new Error('Agendamento não encontrado.')
         }
+
+        assertCanManageAppointment(current, userId, role)
 
         // Se a data ou hora mudou, verificar disponibilidade
         if (appointmentData.date !== current.date || appointmentData.time !== current.time) {

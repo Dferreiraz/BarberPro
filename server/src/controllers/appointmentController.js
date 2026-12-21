@@ -7,15 +7,15 @@ const appointmentController = {
             const clientId = req.userId 
             
             // Destructuring seguro do body
-            const { barberId, serviceId, date, time, totalPrice, notes } = req.body
+            const { barberId, serviceId, date, time, notes } = req.body
 
+            // totalPrice não é lido do body: o service calcula a partir do banco.
             const appointmentData = {
                 clientId,
                 barberId,
                 serviceId,
                 date,
                 time,
-                totalPrice,
                 notes
             }
 
@@ -32,7 +32,7 @@ const appointmentController = {
 
     getAll: async (req, res, next) => {
         try {
-            const appointments = await appointmentService.getAllAppointments()
+            const appointments = await appointmentService.getAllAppointments(req.userId, req.userRole)
             res.status(200).json(appointments)
         } catch (error) {
             next(error)
@@ -58,7 +58,7 @@ const appointmentController = {
         cancel: async (req, res, next) => {
         try {
             const { id } = req.params
-            const cancelled = await appointmentService.cancelAppointment(id)
+            const cancelled = await appointmentService.cancelAppointment(id, req.userId, req.userRole)
             
             res.status(200).json({
                 message: 'Agendamento cancelado com sucesso',
@@ -74,7 +74,7 @@ const appointmentController = {
             const { id } = req.params
             const { date, time, notes } = req.body
             
-            const updated = await appointmentService.updateAppointment(id, { date, time, notes })
+            const updated = await appointmentService.updateAppointment(id, { date, time, notes }, req.userId, req.userRole)
             
             res.status(200).json({
                 message: 'Agendamento atualizado com sucesso',
