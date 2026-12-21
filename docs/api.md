@@ -34,15 +34,16 @@ O token é obtido em `POST /auth/login` (ou no registro) e expira em 7 dias.
 | GET | `/users/barbers` | Listar barbeiros | Sim |
 | GET | `/users/clients` | Listar clientes | Sim |
 | DELETE | `/users/:id` | Excluir usuário | Sim |
+| POST | `/clients` | Cadastrar cliente pelo painel | Sim (barber/admin) |
 | GET | `/services` | Listar serviços | Não |
 | POST | `/services` | Criar serviço | Sim |
 | PUT | `/services/:id` | Atualizar serviço | Sim |
 | DELETE | `/services/:id` | Excluir serviço | Sim |
-| GET | `/appointments` | Listar agendamentos | Sim |
+| GET | `/appointments` | Listar agendamentos (cliente: apenas os próprios) | Sim |
 | POST | `/appointments` | Criar agendamento | Sim |
-| PUT | `/appointments/:id` | Atualizar data, hora e observações | Sim |
-| PATCH | `/appointments/:id/status` | Atualizar status e pagamento | Sim |
-| PATCH | `/appointments/:id/cancel` | Cancelar agendamento | Sim |
+| PUT | `/appointments/:id` | Atualizar data, hora e observações (próprio ou barber/admin) | Sim |
+| PATCH | `/appointments/:id/status` | Atualizar status e pagamento | Sim (barber/admin) |
+| PATCH | `/appointments/:id/cancel` | Cancelar agendamento (próprio ou barber/admin) | Sim |
 | GET | `/barbers` | Listar barbeiros disponíveis | Sim |
 | GET | `/barbers/profile` | Perfil do barbeiro logado | Sim |
 | PUT | `/barbers/profile` | Atualizar perfil do barbeiro | Sim |
@@ -205,7 +206,57 @@ Mesmo formato, filtrando usuários com `role = "client"`.
 { "message": "Usuário excluído com sucesso" }
 ```
 
-Não é possível excluir a própria conta por esta rota nem um cliente com histórico de agendamentos.
+Não é possível excluir a própria conta por esta rota nem um cliente com histórico de agendamentos. Requer role `barber` ou `admin`.
+
+As listagens `GET /users` e `GET /users/clients` também exigem `barber`/`admin`. `GET /users/barbers` continua acessível a qualquer usuário autenticado, pois o cliente precisa da lista para agendar.
+
+---
+
+## 🧑‍🤝‍🧑 Clientes
+
+### POST /clients
+
+Cadastra um novo cliente pelo painel. Requer `Authorization` e role `barber` ou `admin`.
+
+**Body**
+
+```json
+{
+  "name": "Maria Souza",
+  "email": "maria@example.com",
+  "phone": "5511999998888",
+  "password": "senha123"
+}
+```
+
+`role` não é aceito: o cadastro sempre cria `role = "client"`.
+
+**Response `201 Created`**
+
+```json
+{
+  "message": "Cliente cadastrado com sucesso",
+  "data": {
+    "id": 20,
+    "name": "Maria Souza",
+    "email": "maria@example.com",
+    "phone": "5511999998888",
+    "role": "client",
+    "created_at": "2026-12-21T12:00:00.000Z"
+  }
+}
+```
+
+**Erros**
+
+- `400` — dados inválidos (nome curto, e-mail inválido, senha com menos de 6 caracteres).
+- `401` — token ausente ou inválido.
+- `403` — usuário autenticado sem role `barber`/`admin`.
+- `409` — e-mail já cadastrado:
+
+```json
+{ "message": "Já existe um usuário com este e-mail" }
+```
 
 ---
 

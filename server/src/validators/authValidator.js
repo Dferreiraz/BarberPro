@@ -1,15 +1,10 @@
 const { z } = require('zod')
-const { clientBaseSchema } = require('./clientValidator')
+const { clientBaseSchema, passwordSchema } = require('./clientValidator')
 
 const emailSchema = z
     .string({ error: 'E-mail é obrigatório' })
     .trim()
     .pipe(z.email('Formato de e-mail inválido'))
-
-const passwordSchema = z
-    .string({ error: 'Senha é obrigatória' })
-    .min(6, 'A senha deve ter no mínimo 6 caracteres')
-    .max(72, 'A senha deve ter no máximo 72 caracteres')
 
 const loginSchema = z.object({
     email: emailSchema,

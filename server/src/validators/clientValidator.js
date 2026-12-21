@@ -13,6 +13,11 @@ const phoneSchema = z
     .optional()
     .nullable()
 
+const passwordSchema = z
+    .string({ error: 'Senha é obrigatória' })
+    .min(6, 'A senha deve ter no mínimo 6 caracteres')
+    .max(72, 'A senha deve ter no máximo 72 caracteres')
+
 // Dados básicos de um cliente. Também servem de base para o registro público.
 const clientBaseSchema = z.object({
     name: z
@@ -24,8 +29,9 @@ const clientBaseSchema = z.object({
     phone: phoneSchema,
 })
 
-// Não existe rota POST /clients na API atual: clientes são criados via
-// /auth/register. O schema fica pronto para um recurso de clientes futuro.
-const createClientSchema = clientBaseSchema
+// Cadastro de cliente pelo painel (POST /clients). `role` nunca vem do body.
+const createClientSchema = clientBaseSchema.extend({
+    password: passwordSchema,
+})
 
-module.exports = { clientBaseSchema, createClientSchema }
+module.exports = { clientBaseSchema, createClientSchema, passwordSchema }

@@ -2,6 +2,7 @@ const express = require('express')
 const router = express.Router()
 const appointmentController = require('../controllers/appointmentController')
 const authMiddleware = require('../middlewares/authMiddleware')
+const authorizeRole = require('../middlewares/authorizeRole')
 const validate = require('../middlewares/validate')
 const { createAppointmentSchema } = require('../validators/appointmentValidator')
 
@@ -72,7 +73,7 @@ router.post('/', validate(createAppointmentSchema), appointmentController.create
  *       200:
  *         description: Status atualizado com sucesso
  */
-router.patch('/:id/status', appointmentController.updateStatus)
+router.patch('/:id/status', authorizeRole('barber', 'admin'), appointmentController.updateStatus)
 
 /**
  * @swagger

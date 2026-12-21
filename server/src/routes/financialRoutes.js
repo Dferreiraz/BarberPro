@@ -2,6 +2,7 @@ const express = require('express')
 const router = express.Router()
 const financialController = require('../controllers/financialController')
 const authMiddleware = require('../middlewares/authMiddleware')
+const authorizeRole = require('../middlewares/authorizeRole')
 
 // Protegido: Apenas usuários logados
 router.use(authMiddleware)
@@ -20,6 +21,6 @@ router.use(authMiddleware)
  *       401:
  *         description: Não autorizado
  */
-router.get('/dashboard', financialController.getDashboard)
+router.get('/dashboard', authorizeRole('barber', 'admin'), financialController.getDashboard)
 
 module.exports = router

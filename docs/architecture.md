@@ -148,7 +148,7 @@ Controllers não executam SQL; repositories não conhecem HTTP. Cada camada tem 
 - **Autenticação:** JWT assinado com `JWT_SECRET`, expiração de 7 dias.
 - **Senhas:** bcrypt com 10 rounds.
 - **Armazenamento do token (frontend):** `localStorage` (`@BarberPro:token`).
-- **Autorização:** o frontend restringe rotas por perfil (`ProtectedRoute`). O backend **ainda não possui middleware de roles** (RBAC está no roadmap).
+- **Autorização:** RBAC no backend via `authorizeRole(...roles)` (aplicado após o `authMiddleware`), além da restrição de rotas por perfil no frontend (`ProtectedRoute`). Clientes só acessam os próprios agendamentos; listagens e mutações administrativas exigem `barber`/`admin`.
 - **CORS:** allowlist configurável por `CORS_ORIGIN`.
 - **Rate limiting:** aplicado às rotas de `/auth`.
 - **SQL injection:** queries parametrizadas em toda a camada de repositories.

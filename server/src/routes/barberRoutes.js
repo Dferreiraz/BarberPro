@@ -2,6 +2,7 @@ const express = require('express')
 const router = express.Router()
 const barberController = require('../controllers/barberController')
 const authMiddleware = require('../middlewares/authMiddleware')
+const authorizeRole = require('../middlewares/authorizeRole')
 
 router.use(authMiddleware)
 
@@ -27,7 +28,7 @@ router.get('/', barberController.getAll)
  *       200:
  *         description: Dados do perfil do barbeiro
  */
-router.get('/profile', barberController.getProfile)
+router.get('/profile', authorizeRole('barber', 'admin'), barberController.getProfile)
 
 /**
  * @swagger
@@ -49,6 +50,6 @@ router.get('/profile', barberController.getProfile)
  *       200:
  *         description: Perfil atualizado com sucesso
  */
-router.put('/profile', barberController.updateProfile)
+router.put('/profile', authorizeRole('barber', 'admin'), barberController.updateProfile)
 
 module.exports = router

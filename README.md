@@ -83,7 +83,9 @@ Interface moderna e responsiva, adaptada para diferentes dispositivos, com supor
 
 ## 📸 Demonstração
 
-> Screenshots capturados em ambiente de desenvolvimento local, com o usuário de teste `admin`. Apenas navegação: nenhum dado foi criado ou alterado no banco.
+> Screenshots capturados em ambiente de desenvolvimento local com dados de demonstração criados por [`database/seed.sql`](./database/seed.sql). Durante a captura nenhum dado foi criado ou alterado.
+>
+> O deploy público contém dados de demonstração fictícios (`@barberpro.test`) para fins de avaliação.
 
 ### Autenticação
 
@@ -99,15 +101,15 @@ Interface moderna e responsiva, adaptada para diferentes dispositivos, com supor
 | ![Dashboard](./docs/screenshots/dashboard-desktop.png) | ![Agendamentos](./docs/screenshots/appointments-desktop.png) |
 | Visão geral, indicadores e calendário mensal | Gestão de agendamentos e criação de novos horários |
 
-| Clientes | Financeiro |
+| Clientes | Serviços |
 |---|---|
-| ![Clientes](./docs/screenshots/clients-desktop.png) | ![Financeiro](./docs/screenshots/financial-desktop.png) |
-| Cadastro e listagem de clientes | Faturamento, comissões e receita por forma de pagamento |
+| ![Clientes](./docs/screenshots/clients-desktop.png) | ![Serviços](./docs/screenshots/services-desktop.png) |
+| Cadastro e listagem de clientes | Catálogo com descrição, preço e duração |
 
-| Meu Perfil |
-|---|
-| ![Perfil](./docs/screenshots/profile-desktop.png) |
-| Configurações do profissional (admin sem perfil de barbeiro exibe aviso de carregamento) |
+| Financeiro | Meu Perfil |
+|---|---|
+| ![Financeiro](./docs/screenshots/financial-desktop.png) | ![Perfil](./docs/screenshots/profile-desktop.png) |
+| Faturamento, comissões e receita por forma de pagamento | Configurações do profissional com dados preenchidos |
 
 ### Mobile
 
@@ -209,6 +211,9 @@ Crie um banco PostgreSQL e aplique o schema:
 
 ```bash
 psql -U seu_usuario -d barberpro -f database/schema.sql
+
+# opcional: dados de demonstração (usuários fictícios @barberpro.test)
+psql -U seu_usuario -d barberpro -f database/seed.sql
 ```
 
 ### 3. Configurar variáveis de ambiente
@@ -271,6 +276,7 @@ Base URL: `http://localhost:3333` (local) ou `https://barberpro-agvh.onrender.co
 | GET | `/users/barbers` | Listar barbeiros | Sim |
 | GET | `/users/clients` | Listar clientes | Sim |
 | DELETE | `/users/:id` | Excluir usuário | Sim |
+| POST | `/clients` | Cadastrar cliente pelo painel | Sim (barber/admin) |
 | GET | `/services` | Listar serviços | Não |
 | POST | `/services` | Criar serviço | Sim |
 | PUT | `/services/:id` | Atualizar serviço | Sim |

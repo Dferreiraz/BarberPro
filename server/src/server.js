@@ -14,6 +14,7 @@ const serviceRoutes = require('./routes/serviceRoutes')
 const appointmentRoutes = require('./routes/appointmentRoutes')
 const barberRoutes = require('./routes/barberRoutes')
 const financialRoutes = require('./routes/financialRoutes')
+const clientRoutes = require('./routes/clientRoutes')
 
 // Importação dos Middlewares
 const errorMiddleware = require('./middlewares/errorMiddleware')
@@ -64,6 +65,7 @@ app.use('/services', serviceRoutes)
 app.use('/appointments', appointmentRoutes)
 app.use('/barbers', barberRoutes)
 app.use('/financial', financialRoutes)
+app.use('/clients', clientRoutes)
 
 app.get('/', (req, res) => {
     res.json({ message: 'BarberPro API está rodando!' })

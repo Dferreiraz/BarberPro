@@ -17,9 +17,10 @@
 | Dashboard financeiro (faturamento, comissões, formas de pagamento) | ✅ |
 | Deploy (Vercel + Render + Neon) | ✅ |
 | PWA (manifest + service worker) | ✅ |
+| RBAC no backend (middleware `authorizeRole`) | ✅ |
+| Cadastro de clientes pelo painel (barbeiro/admin) | ✅ |
+| Validação de entrada com Zod (rotas principais) | ✅ |
 | Testes automatizados | ❌ |
-| RBAC no backend (middleware de roles) | ❌ |
-| Validação de entrada com Zod | ❌ |
 | CI/CD com GitHub Actions | ❌ |
 
 ---
@@ -132,13 +133,12 @@
 
 ## 🔧 Lacunas técnicas conhecidas
 
-- **RBAC no backend:** as rotas confiam apenas no `authMiddleware`; a restrição por role existe no frontend.
-- **Validação de entrada:** não há schema validation (Zod/Joi/express-validator).
-- **Preço do agendamento:** calculado no cliente e enviado no body.
-- **Registro:** aceita `role` enviado pelo cliente, inclusive `admin`.
-- **Segurança HTTP:** `helmet` ainda não é usado.
 - **Migrations:** schema aplicado manualmente; `financial_transactions` e `reset_token` divergem do código.
 - **Testes e CI:** não há testes automatizados nem pipeline no GitHub Actions.
+- **Sessão JWT:** token de 7 dias em `localStorage`, sem refresh token nem revogação.
+- **Rate limiting:** aplicado apenas às rotas de `/auth`.
+- **Recuperação de senha:** no modo MVP o código é retornado na resposta HTTP em vez de enviado por e-mail.
+- **RBAC:** barbeiro e admin compartilham as mesmas permissões administrativas; não há permissões granulares.
 
 ---
 
