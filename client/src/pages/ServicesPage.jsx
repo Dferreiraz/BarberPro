@@ -178,13 +178,13 @@ export default function ServicesPage() {
             <div className="flex gap-2 pt-4 border-t border-[#2A2A2A]">
               <button 
                 onClick={() => handleEdit(service)}
-                className="flex-1 px-3 py-1.5 bg-blue-600 text-white text-sm rounded hover:bg-blue-700 transition"
+                className="flex-1 px-3 py-1.5 bg-[var(--color-primary)]/10 text-[var(--color-primary)] border border-[var(--color-primary)]/50 text-sm rounded hover:bg-[var(--color-primary)] hover:text-black transition"
               >
                 Editar
               </button>
               <button 
                 onClick={() => handleDelete(service.id)}
-                className="flex-1 px-3 py-1.5 bg-red-600 text-white text-sm rounded hover:bg-red-700 transition"
+                className="flex-1 px-3 py-1.5 bg-red-600/20 text-red-400 border border-red-600/50 text-sm rounded hover:bg-red-600 hover:text-white transition"
               >
                 Excluir
               </button>

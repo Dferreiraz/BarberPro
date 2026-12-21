@@ -46,6 +46,12 @@ export default function FinancialDashboard() {
         comissao: parseFloat(item.total_commission)
     }))
 
+    // O pg retorna NUMERIC como string; o Pie do Recharts precisa de número.
+    const paymentData = data.paymentMethods.map(item => ({
+        ...item,
+        total_amount: parseFloat(item.total_amount)
+    }))
+
     return (
         <div className="space-y-6 p-4 md:p-8">
             <h2 className="text-2xl font-bold text-[var(--color-primary)]">Dashboard Financeiro</h2>
@@ -89,8 +95,8 @@ export default function FinancialDashboard() {
                     <div className="h-48 sm:h-64 flex items-center justify-center">
                         <ResponsiveContainer width="100%" height="100%">
                             <PieChart>
-                                <Pie data={data.paymentMethods} cx="50%" cy="50%" innerRadius={40} outerRadius={60} paddingAngle={5} dataKey="total_amount" nameKey="payment_method">
-                                    {data.paymentMethods.map((entry, index) => (<Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />))}
+                                <Pie data={paymentData} cx="50%" cy="50%" innerRadius={40} outerRadius={60} paddingAngle={5} dataKey="total_amount" nameKey="payment_method">
+                                    {paymentData.map((entry, index) => (<Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />))}
                                 </Pie>
                                 <Tooltip contentStyle={{ backgroundColor: '#1A1A1A', border: '1px solid #2A2A2A', borderRadius: '8px' }} formatter={(value) => `R$ ${parseFloat(value).toFixed(2)}`} />
                             </PieChart>
