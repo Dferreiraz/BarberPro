@@ -2,6 +2,8 @@ const express = require('express')
 const router = express.Router()
 const serviceController = require('../controllers/serviceController')
 const authMiddleware = require('../middlewares/authMiddleware')
+const validate = require('../middlewares/validate')
+const { createServiceSchema, updateServiceSchema } = require('../validators/serviceValidator')
 
 /**
  * @swagger
@@ -39,7 +41,7 @@ router.get('/', serviceController.getAll)
  *       201:
  *         description: Serviço criado com sucesso
  */
-router.post('/', authMiddleware, serviceController.create)
+router.post('/', authMiddleware, validate(createServiceSchema), serviceController.create)
 
 /**
  * @swagger
@@ -67,7 +69,7 @@ router.post('/', authMiddleware, serviceController.create)
  *       200:
  *         description: Serviço atualizado
  */
-router.put('/:id', authMiddleware, serviceController.update)
+router.put('/:id', authMiddleware, validate(updateServiceSchema), serviceController.update)
 
 /**
  * @swagger

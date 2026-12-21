@@ -2,6 +2,8 @@ const express = require('express')
 const router = express.Router()
 const appointmentController = require('../controllers/appointmentController')
 const authMiddleware = require('../middlewares/authMiddleware')
+const validate = require('../middlewares/validate')
+const { createAppointmentSchema } = require('../validators/appointmentValidator')
 
 // Todas as rotas de agendamento devem ser protegidas
 router.use(authMiddleware)
@@ -44,7 +46,7 @@ router.get('/', appointmentController.getAll)
  *       400:
  *         description: Erro de validação ou horário indisponível
  */
-router.post('/', appointmentController.create)
+router.post('/', validate(createAppointmentSchema), appointmentController.create)
 
 /**
  * @swagger

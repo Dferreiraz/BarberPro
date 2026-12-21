@@ -1,8 +1,20 @@
 const appointmentRepository = require('../repositories/appointmentRepository')
+const serviceRepository = require('../repositories/serviceRepository')
 
 const appointmentService = {
     createAppointment: async (appointmentData) => {
-        // 1. Regra de Negócio: Verificar disponibilidade
+        // 1. Preço vem do banco: totalPrice enviado pelo cliente é ignorado.
+        const service = await serviceRepository.findById(appointmentData.serviceId)
+
+        if (!service) {
+            const error = new Error('Serviço não encontrado')
+            error.statusCode = 404
+            throw error
+        }
+
+        const totalPrice = service.price
+
+        // 2. Regra de Negócio: Verificar disponibilidade
         const isBusy = await appointmentRepository.checkAvailability(
             appointmentData.barberId,
             appointmentData.date,
@@ -13,8 +25,8 @@ const appointmentService = {
             throw new Error('Este horário já está reservado para este barbeiro.')
         }
 
-        // 2. Criar o agendamento (status padrão no banco já é 'pending_payment')
-        const newAppointment = await appointmentRepository.create(appointmentData)
+        // 3. Criar o agendamento (status padrão no banco já é 'pending_payment')
+        const newAppointment = await appointmentRepository.create({ ...appointmentData, totalPrice })
 
         // 3. Buscar detalhes completos para gerar o link do WhatsApp
         const details = await appointmentRepository.findByIdWithDetails(newAppointment.id)

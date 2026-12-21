@@ -3,6 +3,13 @@ const router = express.Router()
 const rateLimit = require('express-rate-limit')
 const authController = require('../controllers/authController')
 const authMiddleware = require('../middlewares/authMiddleware')
+const validate = require('../middlewares/validate')
+const {
+    loginSchema,
+    registerSchema,
+    forgotPasswordSchema,
+    resetPasswordSchema,
+} = require('../validators/authValidator')
 
 const authLimiter = rateLimit({
     windowMs: 15 * 60 * 1000,
@@ -36,7 +43,7 @@ router.use(authLimiter)
  *       401:
  *         description: E-mail ou senha inválidos
  */
-router.post('/login', authController.login)
+router.post('/login', validate(loginSchema), authController.login)
 
 /**
  * @swagger
@@ -63,7 +70,7 @@ router.post('/login', authController.login)
  *       400:
  *         description: E-mail já cadastrado
  */
-router.post('/register', authController.register)
+router.post('/register', validate(registerSchema), authController.register)
 
 /**
  * @swagger
@@ -102,7 +109,7 @@ router.get('/me', authMiddleware, (req, res) => {
  *       200:
  *         description: Código gerado com sucesso
  */
-router.post('/forgot-password', authController.requestPasswordReset)
+router.post('/forgot-password', validate(forgotPasswordSchema), authController.requestPasswordReset)
 
 /**
  * @swagger
@@ -126,6 +133,6 @@ router.post('/forgot-password', authController.requestPasswordReset)
  *       400:
  *         description: Código inválido ou expirado
  */
-router.post('/reset-password', authController.resetPassword)
+router.post('/reset-password', validate(resetPasswordSchema), authController.resetPassword)
 
 module.exports = router

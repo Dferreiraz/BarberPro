@@ -7,15 +7,15 @@ const appointmentController = {
             const clientId = req.userId 
             
             // Destructuring seguro do body
-            const { barberId, serviceId, date, time, totalPrice, notes } = req.body
+            const { barberId, serviceId, date, time, notes } = req.body
 
+            // totalPrice não é lido do body: o service calcula a partir do banco.
             const appointmentData = {
                 clientId,
                 barberId,
                 serviceId,
                 date,
                 time,
-                totalPrice,
                 notes
             }
 
