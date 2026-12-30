@@ -34,4 +34,4 @@ const createClientSchema = clientBaseSchema.extend({
     password: passwordSchema,
 })
 
-module.exports = { clientBaseSchema, createClientSchema, passwordSchema }
+module.exports = { clientBaseSchema, createClientSchema, passwordSchema, phoneSchema }

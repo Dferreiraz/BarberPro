@@ -14,12 +14,26 @@ const {
 const authLimiter = rateLimit({
     windowMs: 15 * 60 * 1000,
     max: 20,
-    message: { message: 'Muitas tentativas de autenticação. Por favor, tente novamente em 15 minutos.' },
+    message: {
+        success: false,
+        code: 'RATE_LIMITED',
+        message: 'Muitas tentativas de autenticação. Por favor, tente novamente em 15 minutos.',
+    },
     standardHeaders: true,
     legacyHeaders: false,
 })
 
-router.use(authLimiter)
+const authMeLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    max: 60,
+    message: {
+        success: false,
+        code: 'RATE_LIMITED',
+        message: 'Muitas requisições de verificação de sessão. Por favor, tente novamente em 15 minutos.',
+    },
+    standardHeaders: true,
+    legacyHeaders: false,
+})
 
 /**
  * @swagger
@@ -43,7 +57,7 @@ router.use(authLimiter)
  *       401:
  *         description: E-mail ou senha inválidos
  */
-router.post('/login', validate(loginSchema), authController.login)
+router.post('/login', authLimiter, validate(loginSchema), authController.login)
 
 /**
  * @swagger
@@ -70,7 +84,7 @@ router.post('/login', validate(loginSchema), authController.login)
  *       400:
  *         description: E-mail já cadastrado
  */
-router.post('/register', validate(registerSchema), authController.register)
+router.post('/register', authLimiter, validate(registerSchema), authController.register)
 
 /**
  * @swagger
@@ -86,7 +100,7 @@ router.post('/register', validate(registerSchema), authController.register)
  *       401:
  *         description: Token inválido ou não fornecido
  */
-router.get('/me', authMiddleware, (req, res) => {
+router.get('/me', authMeLimiter, authMiddleware, (req, res) => {
     res.json({ message: 'Rota protegida acessada com sucesso!', userId: req.userId })
 })
 
@@ -109,7 +123,7 @@ router.get('/me', authMiddleware, (req, res) => {
  *       200:
  *         description: Código gerado com sucesso
  */
-router.post('/forgot-password', validate(forgotPasswordSchema), authController.requestPasswordReset)
+router.post('/forgot-password', authLimiter, validate(forgotPasswordSchema), authController.requestPasswordReset)
 
 /**
  * @swagger
@@ -133,6 +147,6 @@ router.post('/forgot-password', validate(forgotPasswordSchema), authController.r
  *       400:
  *         description: Código inválido ou expirado
  */
-router.post('/reset-password', validate(resetPasswordSchema), authController.resetPassword)
+router.post('/reset-password', authLimiter, validate(resetPasswordSchema), authController.resetPassword)
 
 module.exports = router

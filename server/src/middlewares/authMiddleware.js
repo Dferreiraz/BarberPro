@@ -1,21 +1,18 @@
 const jwt = require('jsonwebtoken')
 const { getJwtSecret } = require('../config/auth')
+const AppError = require('../utils/AppError')
 
 function authMiddleware(req, res, next) {
   const authHeader = req.headers.authorization
 
   if (!authHeader) {
-    const error = new Error('Token não fornecido')
-    error.statusCode = 401
-    return next(error)
+    return next(new AppError('Token não fornecido', 401, 'TOKEN_MISSING'))
   }
 
   const token = authHeader.split(' ')[1]
 
   if (!token) {
-    const error = new Error('Token não fornecido')
-    error.statusCode = 401
-    return next(error)
+    return next(new AppError('Token não fornecido', 401, 'TOKEN_MISSING'))
   }
 
   try {

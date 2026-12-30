@@ -1,14 +1,13 @@
 const appointmentRepository = require('../repositories/appointmentRepository')
 const serviceRepository = require('../repositories/serviceRepository')
+const AppError = require('../utils/AppError')
 
 // Cliente só pode editar/cancelar os próprios agendamentos; barbeiro/admin, todos.
 const assertCanManageAppointment = (appointment, userId, role) => {
     if (role !== 'client') return
 
     if (Number(appointment.client_id) !== Number(userId)) {
-        const error = new Error('Acesso negado')
-        error.statusCode = 403
-        throw error
+        throw new AppError('Acesso negado', 403, 'FORBIDDEN')
     }
 }
 
@@ -18,9 +17,7 @@ const appointmentService = {
         const service = await serviceRepository.findById(appointmentData.serviceId)
 
         if (!service) {
-            const error = new Error('Serviço não encontrado')
-            error.statusCode = 404
-            throw error
+            throw new AppError('Serviço não encontrado', 404, 'NOT_FOUND')
         }
 
         const totalPrice = service.price
@@ -33,7 +30,7 @@ const appointmentService = {
         )
 
         if (isBusy) {
-            throw new Error('Este horário já está reservado para este barbeiro.')
+            throw new AppError('Este horário já está reservado para este barbeiro.', 409, 'APPOINTMENT_CONFLICT')
         }
 
         // 3. Criar o agendamento (status padrão no banco já é 'pending_payment')
@@ -76,12 +73,12 @@ const appointmentService = {
     updateAppointmentStatus: async (id, status, paymentMethod) => {
         const validStatuses = ['pending_payment', 'confirmed', 'completed', 'cancelled']
         if (!validStatuses.includes(status)) {
-            throw new Error('Status inválido.')
+            throw new AppError('Status inválido.', 400, 'INVALID_STATUS')
         }
 
         const updated = await appointmentRepository.updateStatus(id, status, paymentMethod)
         if (!updated) {
-            throw new Error('Agendamento não encontrado.')
+            throw new AppError('Agendamento não encontrado.', 404, 'NOT_FOUND')
         }
 
         return updated
@@ -90,14 +87,14 @@ const appointmentService = {
     cancelAppointment: async (id, userId, role) => {
         const current = await appointmentRepository.findByIdWithDetails(id)
         if (!current) {
-            throw new Error('Agendamento não encontrado.')
+            throw new AppError('Agendamento não encontrado.', 404, 'NOT_FOUND')
         }
 
         assertCanManageAppointment(current, userId, role)
 
         const cancelled = await appointmentRepository.cancel(id)
         if (!cancelled) {
-            throw new Error('Agendamento não encontrado ou não pode ser cancelado.')
+            throw new AppError('Agendamento não encontrado ou não pode ser cancelado.', 409, 'APPOINTMENT_NOT_CANCELLABLE')
         }
         return cancelled
     },
@@ -106,7 +103,7 @@ const appointmentService = {
         // Buscar o agendamento atual
         const current = await appointmentRepository.findByIdWithDetails(id)
         if (!current) {
-            throw new Error('Agendamento não encontrado.')
+            throw new AppError('Agendamento não encontrado.', 404, 'NOT_FOUND')
         }
 
         assertCanManageAppointment(current, userId, role)
@@ -119,13 +116,13 @@ const appointmentService = {
                 appointmentData.time
             )
             if (isBusy) {
-                throw new Error('Este horário já está reservado para este barbeiro.')
+                throw new AppError('Este horário já está reservado para este barbeiro.', 409, 'APPOINTMENT_CONFLICT')
             }
         }
 
         const updated = await appointmentRepository.update(id, appointmentData)
         if (!updated) {
-            throw new Error('Agendamento não pode ser atualizado.')
+            throw new AppError('Agendamento não pode ser atualizado.', 409, 'APPOINTMENT_NOT_EDITABLE')
         }
 
         return updated

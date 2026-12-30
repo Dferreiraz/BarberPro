@@ -5,6 +5,7 @@ const bcrypt = require('bcryptjs')
 const jwt = require('jsonwebtoken')
 const logger = require('../config/logger')
 const { getJwtSecret } = require('../config/auth')
+const AppError = require('../utils/AppError')
 
 const RESET_TOKEN_TTL_MS = 15 * 60 * 1000
 const GENERIC_RESET_MESSAGE = 'Se este e-mail estiver cadastrado, você receberá as instruções para redefinir a senha.'
@@ -12,11 +13,8 @@ const INVALID_RESET_TOKEN_MESSAGE = 'Código de recuperação inválido ou expir
 
 const hashResetToken = (token) => crypto.createHash('sha256').update(token).digest('hex')
 
-const buildInvalidResetTokenError = () => {
-    const error = new Error(INVALID_RESET_TOKEN_MESSAGE)
-    error.statusCode = 400
-    return error
-}
+const buildInvalidResetTokenError = () =>
+    new AppError(INVALID_RESET_TOKEN_MESSAGE, 400, 'INVALID_RESET_TOKEN')
 
 const authService = {
     register: async (userData) => {
@@ -24,9 +22,9 @@ const authService = {
         try {
             await client.query('BEGIN')
             
-            const existingUser = await userRepository.findByEmail(userData.email)
+            const existingUser = await userRepository.findByEmail(userData.email, client)
             if (existingUser) {
-                throw new Error('Este Email já está cadastrado')
+                throw new AppError('Este Email já está cadastrado', 409, 'EMAIL_ALREADY_EXISTS')
             }
 
             const saltRounds = 10
@@ -41,7 +39,7 @@ const authService = {
                 phone: userData.phone || null
             }
 
-            const newUser = await userRepository.create(dataToSave)
+            const newUser = await userRepository.create(dataToSave, client)
 
             await client.query('COMMIT')
             const { password_hash, ...userWithoutPassword } = newUser
@@ -56,6 +54,10 @@ const authService = {
 
         } catch (error) {
             await client.query('ROLLBACK')
+            if (error.code === '23505') {
+                logger.warn(`Conflito de e-mail no registro: ${error.code}`)
+                throw new AppError('Este Email já está cadastrado', 409, 'EMAIL_ALREADY_EXISTS')
+            }
             logger.error(`Erro no registro: ${error.message}`)
             throw error
         } finally {
@@ -68,7 +70,7 @@ const authService = {
         const isPasswordValid = user && await bcrypt.compare(userData.password, user.password_hash)
         
         if (!user || !isPasswordValid) {
-            throw new Error('E-mail ou senha inválidos')
+            throw new AppError('E-mail ou senha inválidos', 401, 'INVALID_CREDENTIALS')
         }
 
         const token = jwt.sign(

@@ -1,19 +1,19 @@
 const pool = require('../database/pool')
 
 const userRepository = {
-    findByEmail: async (email) => {
+    findByEmail: async (email, db = pool) => {
         const query = 'SELECT * FROM users WHERE email = $1'
-        const { rows } = await pool.query(query, [email])
+        const { rows } = await db.query(query, [email])
         return rows[0]
     },
 
-    create: async (userData) => {
+    create: async (userData, db = pool) => {
         const query = `
             INSERT INTO users (name, email, password_hash, role, phone)
             VALUES ($1, $2, $3, $4, $5)
             RETURNING id, name, email, role, phone, created_at
         `
-        const { rows } = await pool.query(query, [
+        const { rows } = await db.query(query, [
             userData.name,
             userData.email,
             userData.passwordHash,

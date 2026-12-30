@@ -1,4 +1,5 @@
 const barberRepository = require('../repositories/barberRepository')
+const AppError = require('../utils/AppError')
 
 const barberService = {
     getAllBarbers: async () => {
@@ -8,7 +9,7 @@ const barberService = {
         getProfile: async (userId) => {
         const profile = await barberRepository.findByUserId(userId)
         if (!profile) {
-            throw new Error('Perfil de barbeiro não encontrado.')
+            throw new AppError('Perfil de barbeiro não encontrado.', 404, 'NOT_FOUND')
         }
         return profile
     },

@@ -3,6 +3,8 @@ const router = express.Router()
 const userController = require('../controllers/userController')
 const authMiddleware = require('../middlewares/authMiddleware')
 const authorizeRole = require('../middlewares/authorizeRole')
+const validate = require('../middlewares/validate')
+const { idParamSchema } = require('../validators/paramsValidator')
 
 /**
  * @swagger
@@ -73,6 +75,6 @@ router.get('/clients', authMiddleware, authorizeRole('barber', 'admin'), userCon
  *       404:
  *         description: Usuário não encontrado
  */
-router.delete('/:id', authMiddleware, authorizeRole('barber', 'admin'), userController.delete)
+router.delete('/:id', authMiddleware, authorizeRole('barber', 'admin'), validate(idParamSchema, 'params'), userController.delete)
 
 module.exports = router

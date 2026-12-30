@@ -19,23 +19,41 @@ const clientRoutes = require('./routes/clientRoutes')
 
 // Importação dos Middlewares
 const errorMiddleware = require('./middlewares/errorMiddleware')
+const AppError = require('./utils/AppError')
 
 const app = express()
+
+// Confia no proxy reverso à frente da API (Render = 1 hop) para que req.ip e o
+// rate limit usem o IP real do cliente. Configurável via TRUST_PROXY.
+const parseTrustProxy = (value) => {
+    if (value === undefined) return 1
+    const trimmed = String(value).trim()
+    if (trimmed === '') return 1
+    if (trimmed === 'true') return true
+    if (trimmed === 'false') return false
+    if (/^\d+$/.test(trimmed)) return Number(trimmed)
+    return trimmed
+}
+
+app.set('trust proxy', parseTrustProxy(process.env.TRUST_PROXY))
 
 // Cabeçalhos de segurança HTTP (antes das rotas).
 app.use(helmet())
 
-const allowedOrigins = process.env.CORS_ORIGIN 
-    ? process.env.CORS_ORIGIN.split(',') 
+const normalizeOrigin = (origin) => origin.trim().replace(/\/+$/, '')
+
+const allowedOrigins = (process.env.CORS_ORIGIN
+    ? process.env.CORS_ORIGIN.split(',')
     : ['http://localhost:5173', 'http://localhost:3000']
+).map(normalizeOrigin).filter(Boolean)
 
 app.use(cors({
     origin: function (origin, callback) {
-        if (!origin || allowedOrigins.indexOf(origin) !== -1) {
+        if (!origin || allowedOrigins.includes(origin)) {
             callback(null, true)
         } else {
             logger.warn(`Tentativa de CORS bloqueada para origem: ${origin}`)
-            callback(new Error('Não permitido pelo CORS'))
+            callback(new AppError('Origem não permitida pelo CORS', 403, 'CORS_NOT_ALLOWED'))
         }
     },
     credentials: true,
@@ -74,7 +92,7 @@ app.get('/', (req, res) => {
 
 // Handler 404 global para rotas não encontradas.
 app.use((req, res, next) => {
-    res.status(404).json({ success: false, message: 'Rota não encontrada' })
+    res.status(404).json({ success: false, code: 'ROUTE_NOT_FOUND', message: 'Rota não encontrada' })
 })
 
 app.use(errorMiddleware)
