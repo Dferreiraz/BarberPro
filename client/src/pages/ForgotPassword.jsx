@@ -7,7 +7,6 @@ export default function ForgotPassword() {
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
-  const [resetToken, setResetToken] = useState('')
 
   const handleSubmit = async (e) => {
     e.preventDefault()
@@ -18,9 +17,6 @@ export default function ForgotPassword() {
     try {
       const response = await authService.forgotPassword(email)
       setMessage(response.message)
-      if (response.resetToken) {
-        setResetToken(response.resetToken) // Apenas para fins de teste no MVP
-      }
     } catch (err) {
       setError(err.response?.data?.message || 'Erro ao processar solicitação.')
     } finally {
@@ -38,11 +34,6 @@ export default function ForgotPassword() {
         {message && (
           <div className="mb-4 p-3 bg-green-500/10 border border-green-500 text-green-400 rounded text-sm">
             {message}
-            {resetToken && (
-              <div className="mt-2 font-bold text-lg text-center bg-green-900/30 p-2 rounded">
-                SEU CÓDIGO: {resetToken}
-              </div>
-            )}
             <div className="mt-3 text-center">
               <Link to="/reset-password" className="text-[var(--color-primary)] underline font-bold">
                 Clicar aqui para redefinir a senha

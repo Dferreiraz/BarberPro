@@ -22,7 +22,10 @@ const forgotPasswordSchema = z.object({
 })
 
 const resetPasswordSchema = z.object({
-    token: z.string({ error: 'Código é obrigatório' }).trim().min(1, 'Código é obrigatório'),
+    token: z
+        .string({ error: 'Código é obrigatório' })
+        .trim()
+        .regex(/^[a-f0-9]{64}$/i, 'Código de recuperação inválido'),
     newPassword: passwordSchema,
 })
 

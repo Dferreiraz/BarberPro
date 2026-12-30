@@ -35,24 +35,31 @@ const userRepository = {
         return rows[0]
     },
 
-    updateResetToken: async (userId, token, expires) => {
+    updateResetToken: async (userId, tokenHash, expires) => {
         const query = 'UPDATE users SET reset_token = $1, reset_token_expires = $2 WHERE id = $3'
-        await pool.query(query, [token, expires, userId])
+        await pool.query(query, [tokenHash, expires, userId])
     },
 
-    findByResetToken: async (token) => {
+    findByResetToken: async (tokenHash) => {
         const query = 'SELECT * FROM users WHERE reset_token = $1'
-        const { rows } = await pool.query(query, [token])
+        const { rows } = await pool.query(query, [tokenHash])
         return rows[0]
     },
 
-    updatePassword: async (userId, newPasswordHash) => {
+    updatePassword: async (userId, newPasswordHash, tokenHash) => {
         const query = `
-            UPDATE users 
-            SET password_hash = $1, reset_token = NULL, reset_token_expires = NULL 
+            UPDATE users
+            SET password_hash = $1,
+                reset_token = NULL,
+                reset_token_expires = NULL,
+                updated_at = CURRENT_TIMESTAMP
             WHERE id = $2
+              AND reset_token = $3
+              AND reset_token_expires > NOW()
+            RETURNING id
         `
-        await pool.query(query, [newPasswordHash, userId])
+        const { rows } = await pool.query(query, [newPasswordHash, userId, tokenHash])
+        return rows[0]
     }
 }
 

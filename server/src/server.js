@@ -4,6 +4,7 @@ const cors = require('cors')
 const helmet = require('helmet')
 const pool = require('./database/pool')
 const logger = require('./config/logger')
+const { getJwtSecret } = require('./config/auth')
 const swaggerUi = require('swagger-ui-express')
 const swaggerSpec = require('./config/swagger')
 
@@ -104,6 +105,13 @@ const describeDbError = (error) => {
 }
 
 const startServer = async () => {
+    try {
+        getJwtSecret()
+    } catch (error) {
+        logger.error(`Configuração de autenticação inválida: ${error.message}`)
+        process.exit(1)
+    }
+
     const connectionMode = process.env.DATABASE_URL
         ? 'DATABASE_URL'
         : 'DB_HOST/DB_PORT/DB_USER/DB_PASSWORD/DB_NAME'

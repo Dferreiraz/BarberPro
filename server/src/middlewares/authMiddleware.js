@@ -1,4 +1,5 @@
 const jwt = require('jsonwebtoken')
+const { getJwtSecret } = require('../config/auth')
 
 function authMiddleware(req, res, next) {
   const authHeader = req.headers.authorization
@@ -18,7 +19,7 @@ function authMiddleware(req, res, next) {
   }
 
   try {
-    const decoded = jwt.verify(token, process.env.JWT_SECRET)
+    const decoded = jwt.verify(token, getJwtSecret(), { algorithms: ['HS256'] })
 
     // Interface usada pelo authorizeRole (mantém os campos antigos por compatibilidade).
     req.user = { id: decoded.id, role: decoded.role }

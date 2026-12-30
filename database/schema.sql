@@ -15,6 +15,8 @@ CREATE TABLE users (
     phone TEXT,
     role TEXT NOT NULL DEFAULT 'client',
     avatar_url TEXT,
+    reset_token TEXT,
+    reset_token_expires TIMESTAMPTZ,
     created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
 
