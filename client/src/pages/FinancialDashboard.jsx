@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts'
 import financialService from '../services/financialService'
 import Skeleton from '../components/Skeleton'
+import { formatDateBR } from '../utils/date'
 
 export default function FinancialDashboard() {
     const [data, setData] = useState(null)
@@ -41,7 +42,7 @@ export default function FinancialDashboard() {
 
     const COLORS = ['#D4AF37', '#10B981', '#3B82F6', '#EF4444']
     const chartData = data.dailyTrend.map(item => ({
-        day: new Date(item.day).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }),
+        day: formatDateBR(item.day, { day: '2-digit', month: '2-digit' }),
         receita: parseFloat(item.total_revenue),
         comissao: parseFloat(item.total_commission)
     }))

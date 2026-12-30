@@ -3,6 +3,7 @@ import appointmentService from '../services/appointmentService'
 import api from '../services/api'
 import useAuthStore from '../store/useAuthStore'
 import Skeleton from '../components/Skeleton'
+import { formatDateBR, toDateOnlyString } from '../utils/date'
 
 export default function AppointmentsPage() {
     const { user } = useAuthStore()
@@ -53,7 +54,7 @@ export default function AppointmentsPage() {
             }
             const updatedList = await appointmentService.getAll()
             let finalList = user?.role === 'client' ? updatedList.filter(apt => apt.client_id === user.id) : updatedList
-            finalList.sort((a, b) => new Date(a.date) - new Date(b.date))
+            finalList.sort((a, b) => toDateOnlyString(a.date).localeCompare(toDateOnlyString(b.date)))
             setAppointments(finalList)
             setFormData({ barberId: '', serviceId: '', date: '', time: '', totalPrice: '', notes: '' })
             setEditingAppointment(null)
@@ -66,8 +67,8 @@ export default function AppointmentsPage() {
     const handleEdit = (appointment) => {
         try {
             setEditingAppointment(appointment)
-            let dateStr = typeof appointment.date === 'string' ? appointment.date.split('T')[0] : new Date(appointment.date).toISOString().split('T')[0]
-            let timeStr = typeof appointment.time === 'string' ? appointment.time.substring(0, 5) : new Date(appointment.time).toTimeString().substring(0, 5)
+            const dateStr = toDateOnlyString(appointment.date)
+            const timeStr = typeof appointment.time === 'string' ? appointment.time.substring(0, 5) : new Date(appointment.time).toTimeString().substring(0, 5)
             setFormData({ barberId: String(appointment.barber_id), serviceId: String(appointment.service_id), date: dateStr, time: timeStr, totalPrice: String(appointment.total_price), notes: appointment.notes || '' })
             setShowForm(true)
             setWhatsappUrl(null)
@@ -83,7 +84,7 @@ export default function AppointmentsPage() {
             await appointmentService.cancel(id)
             const updatedList = await appointmentService.getAll()
             let finalList = user?.role === 'client' ? updatedList.filter(apt => apt.client_id === user.id) : updatedList
-            finalList.sort((a, b) => new Date(a.date) - new Date(b.date))
+            finalList.sort((a, b) => toDateOnlyString(a.date).localeCompare(toDateOnlyString(b.date)))
             setAppointments(finalList)
         } catch (error) {
             alert(error.response?.data?.message || 'Erro ao cancelar agendamento')
@@ -97,7 +98,7 @@ export default function AppointmentsPage() {
             await appointmentService.updateStatus(id, 'confirmed', paymentMethod)
             const updatedList = await appointmentService.getAll()
             let finalList = user?.role === 'client' ? updatedList.filter(apt => apt.client_id === user.id) : updatedList
-            finalList.sort((a, b) => new Date(a.date) - new Date(b.date))
+            finalList.sort((a, b) => toDateOnlyString(a.date).localeCompare(toDateOnlyString(b.date)))
             setAppointments(finalList)
         } catch (error) {
             alert(error.response?.data?.message || 'Erro ao atualizar status')
@@ -239,7 +240,7 @@ export default function AppointmentsPage() {
                                     Barbeiro: <span className="text-[var(--color-text)]">{apt.barber_name}</span>
                                 </p>
                                 <p className="text-gray-400 text-sm mt-1">
-                                    {new Date(apt.date).toLocaleDateString('pt-BR')} às {apt.time} | 
+                                    {formatDateBR(apt.date)} às {apt.time} |
                                     <span className="text-[var(--color-primary)] font-bold"> R$ {parseFloat(apt.total_price).toFixed(2)}</span>
                                 </p>
                                 {apt.notes && <p className="text-gray-500 text-xs mt-1 italic">"{apt.notes}"</p>}

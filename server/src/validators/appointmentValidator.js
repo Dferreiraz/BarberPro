@@ -33,8 +33,8 @@ const createAppointmentSchema = z.object({
 })
 
 const updateAppointmentSchema = z.object({
-    date: dateSchema,
-    time: timeSchema,
+    date: dateSchema.optional(),
+    time: timeSchema.optional(),
     notes: notesSchema,
 })
 

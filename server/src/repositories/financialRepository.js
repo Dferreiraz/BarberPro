@@ -6,17 +6,17 @@ const financialRepository = {
     getDailyRevenueAndCommissions: async (barberUserId = null) => {
         const query = `
             SELECT 
-                DATE(a.date) as day,
+                TO_CHAR(a.date, 'YYYY-MM-DD') as day,
                 SUM(a.total_price) as total_revenue,
                 SUM(a.total_price * (b.commission_rate / 100.0)) as total_commission,
                 COUNT(a.id) as total_appointments
             FROM appointments a
             JOIN barbers b ON a.barber_id = b.id
             WHERE a.status IN ('confirmed', 'completed')
-              AND a.date >= CURRENT_DATE - INTERVAL '30 days'
+              AND a.date >= ((CURRENT_TIMESTAMP AT TIME ZONE 'America/Sao_Paulo')::date - INTERVAL '30 days')
               AND ($1::int IS NULL OR b.user_id = $1)
-            GROUP BY DATE(a.date)
-            ORDER BY day ASC
+            GROUP BY a.date
+            ORDER BY a.date ASC
         `
         const { rows } = await pool.query(query, [barberUserId])
         return rows
@@ -32,7 +32,7 @@ const financialRepository = {
             FROM appointments a
             JOIN barbers b ON a.barber_id = b.id
             WHERE a.status IN ('confirmed', 'completed')
-              AND DATE_TRUNC('month', a.date) = DATE_TRUNC('month', CURRENT_DATE)
+              AND DATE_TRUNC('month', a.date) = DATE_TRUNC('month', (CURRENT_TIMESTAMP AT TIME ZONE 'America/Sao_Paulo')::date)
               AND ($1::int IS NULL OR b.user_id = $1)
             GROUP BY a.payment_method
             ORDER BY total_amount DESC
@@ -54,7 +54,7 @@ const financialRepository = {
             JOIN barbers b ON a.barber_id = b.id
             JOIN users u ON b.user_id = u.id
             WHERE a.status IN ('confirmed', 'completed')
-              AND DATE_TRUNC('month', a.date) = DATE_TRUNC('month', CURRENT_DATE)
+              AND DATE_TRUNC('month', a.date) = DATE_TRUNC('month', (CURRENT_TIMESTAMP AT TIME ZONE 'America/Sao_Paulo')::date)
               AND ($1::int IS NULL OR b.user_id = $1)
             GROUP BY u.name, b.commission_rate
             ORDER BY total_commission_earned DESC

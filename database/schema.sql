@@ -133,10 +133,13 @@ CREATE TABLE appointments (
         ),
 
     CONSTRAINT appointments_price_check
-        CHECK (total_price >= 0),
-
-    UNIQUE(barber_id, date, time)
+        CHECK (total_price >= 0)
 );
+
+-- Slots cancelados liberam o horário para uma nova reserva.
+CREATE UNIQUE INDEX appointments_unique_active_slot
+    ON appointments(barber_id, date, time)
+    WHERE status <> 'cancelled';
 
 CREATE INDEX idx_appointments_client
     ON appointments(client_id);

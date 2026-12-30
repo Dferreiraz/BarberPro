@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import useAuthStore from '../store/useAuthStore'
 import appointmentService from '../services/appointmentService'
 import MonthlyCalendar from '../components/MonthlyCalendar' 
+import { formatDateBR, getTodaySaoPaulo, parseDateOnly, toDateOnlyString } from '../utils/date'
 
 export default function Dashboard() {
   const { user } = useAuthStore()
@@ -26,7 +27,7 @@ export default function Dashboard() {
         }
 
         // Ordenar por data (mais próximos primeiro)
-        userAppointments.sort((a, b) => new Date(a.date) - new Date(b.date))
+        userAppointments.sort((a, b) => toDateOnlyString(a.date).localeCompare(toDateOnlyString(b.date)))
         setAppointments(userAppointments)
       } catch (error) {
         console.error('Erro ao carregar agendamentos:', error)
@@ -42,8 +43,8 @@ export default function Dashboard() {
   const isClient = user?.role === 'client'
 
   // Cálculos para as estatísticas do Barbeiro (ignorando cancelados)
-  const todayStr = new Date().toISOString().split('T')[0]
-  const todayAppointments = appointments.filter(a => a.date.startsWith(todayStr))
+  const todayStr = getTodaySaoPaulo()
+  const todayAppointments = appointments.filter(a => toDateOnlyString(a.date) === todayStr)
   const totalActiveAppointments = appointments.length
 
   return (
@@ -85,10 +86,10 @@ export default function Dashboard() {
                     {/* Bloco de Data Estilo Calendário */}
                     <div className="bg-[var(--color-primary)] text-black font-bold rounded-lg p-3 text-center min-w-[70px]">
                       <div className="text-xs uppercase">
-                        {new Date(apt.date).toLocaleDateString('pt-BR', { month: 'short' })}
+                        {formatDateBR(apt.date, { month: 'short' })}
                       </div>
                       <div className="text-2xl">
-                        {new Date(apt.date).getDate()}
+                        {parseDateOnly(apt.date)?.getDate()}
                       </div>
                     </div>
                     <div>

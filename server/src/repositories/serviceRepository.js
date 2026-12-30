@@ -7,9 +7,9 @@ const serviceRepository = {
         return rows[0]
     },
 
-    findById: async (id) => {
+    findById: async (id, db = pool) => {
         const query = 'SELECT * FROM services WHERE id = $1'
-        const { rows } = await pool.query(query, [id])
+        const { rows } = await db.query(query, [id])
         return rows[0]
     },
 
