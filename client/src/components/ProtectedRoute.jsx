@@ -1,12 +1,20 @@
+import { useEffect } from 'react'
 import { Navigate } from 'react-router-dom'
 import useAuthStore from '../store/useAuthStore'
+import { isTokenExpired } from '../utils/jwt'
 
 export default function ProtectedRoute({ children, allowedRoles }) {
-  const token = localStorage.getItem('@BarberPro:token')
-  const { user } = useAuthStore()
+  const { user, token, logout } = useAuthStore()
+  const hasValidToken = Boolean(token) && !isTokenExpired(token)
 
-  // 1. Verifica se está logado
-  if (!token) {
+  useEffect(() => {
+    if (!hasValidToken && token) {
+      logout()
+    }
+  }, [hasValidToken, token, logout])
+
+  // 1. Verifica se está logado e com token dentro da validade
+  if (!hasValidToken) {
     return <Navigate to="/login" replace />
   }
 

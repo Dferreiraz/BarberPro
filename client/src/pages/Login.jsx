@@ -27,20 +27,16 @@ export default function Login() {
   }
 
   const handlePasswordChange = (e) => {
-    const value = e.target.value
-    setPassword(value)
+    setPassword(e.target.value)
     setApiError('')
-    
-    if (value && value.length < 6) {
-      setErrors(prev => ({ ...prev, password: 'A senha deve ter no mínimo 6 caracteres' }))
-    } else {
+    if (errors.password) {
       setErrors(prev => ({ ...prev, password: '' }))
     }
   }
 
   const isFormValid = 
     email !== '' && 
-    password.length >= 6 && 
+    password !== '' && 
     !errors.email && 
     !errors.password
 
@@ -94,6 +90,7 @@ export default function Login() {
             <input 
               id="login-email"
               type="email" 
+              autoComplete="email"
               value={email}
               onChange={handleEmailChange}
               className={`w-full p-2 rounded bg-[var(--color-background)] border text-[var(--color-text)] focus:outline-none focus:ring-1 transition ${
@@ -108,6 +105,7 @@ export default function Login() {
             <input 
               id="login-password"
               type="password" 
+              autoComplete="current-password"
               value={password}
               onChange={handlePasswordChange}
               className={`w-full p-2 rounded bg-[var(--color-background)] border text-[var(--color-text)] focus:outline-none focus:ring-1 transition ${
