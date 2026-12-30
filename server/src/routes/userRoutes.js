@@ -54,7 +54,7 @@ router.get('/clients', authMiddleware, authorizeRole('barber', 'admin'), userCon
  * @swagger
  * /users/{id}:
  *   delete:
- *     summary: Exclui um usuário (apenas barbeiro/admin)
+ *     summary: Exclui um usuário (apenas admin)
  *     tags: [Usuários]
  *     security:
  *       - bearerAuth: []
@@ -75,6 +75,6 @@ router.get('/clients', authMiddleware, authorizeRole('barber', 'admin'), userCon
  *       404:
  *         description: Usuário não encontrado
  */
-router.delete('/:id', authMiddleware, authorizeRole('barber', 'admin'), validate(idParamSchema, 'params'), userController.delete)
+router.delete('/:id', authMiddleware, authorizeRole('admin'), validate(idParamSchema, 'params'), userController.delete)
 
 module.exports = router

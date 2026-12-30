@@ -41,8 +41,10 @@ const appointmentRepository = {
 
     findByIdWithDetails: async (id) => {
         const query = `
-            SELECT a.id, a.client_id, a.date, a.time, a.status, a.total_price, a.notes, a.payment_method,
+            SELECT a.id, a.client_id, a.barber_id, a.service_id, a.date, a.time, a.status, a.total_price,
+                a.notes, a.payment_method,
                 u.name AS client_name, u.phone AS client_phone,
+                b.user_id AS barber_user_id,
                 b_user.name AS barber_name, b_user.phone AS barber_phone,
                 s.name AS service_name
             FROM appointments a
@@ -65,6 +67,14 @@ const appointmentRepository = {
         const { rows } = await pool.query(
             `${appointmentSelect} WHERE a.client_id = $1 ORDER BY a.date DESC, a.time DESC`,
             [clientId]
+        )
+        return rows
+    },
+
+    findByBarberUserId: async (barberUserId) => {
+        const { rows } = await pool.query(
+            `${appointmentSelect} WHERE b.user_id = $1 ORDER BY a.date DESC, a.time DESC`,
+            [barberUserId]
         )
         return rows
     },

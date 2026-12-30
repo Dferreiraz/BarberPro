@@ -41,8 +41,21 @@ const serviceService = {
         if (!existingService) {
             throw new AppError('Serviço não encontrado', 404, 'NOT_FOUND')
         }
-        
-        await serviceRepository.delete(id)
+
+        // Proteção de histórico: um serviço com agendamentos não pode ser excluído
+        // (as FKs de appointments também usam ON DELETE RESTRICT).
+        if (await serviceRepository.hasAppointments(id)) {
+            throw new AppError('Não é possível excluir um serviço que possui histórico de agendamentos.', 409, 'SERVICE_HAS_APPOINTMENTS')
+        }
+
+        try {
+            await serviceRepository.delete(id)
+        } catch (error) {
+            if (error.code === '23503') {
+                throw new AppError('Não é possível excluir um serviço que possui histórico de agendamentos.', 409, 'SERVICE_HAS_APPOINTMENTS')
+            }
+            throw error
+        }
         return { message: 'Serviço removido com sucesso' }
     }
 }

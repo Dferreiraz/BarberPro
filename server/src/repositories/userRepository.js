@@ -29,6 +29,21 @@ const userRepository = {
         return rows
     },
 
+    findBarbers: async ({ includeContact = false } = {}) => {
+        const contactColumns = includeContact ? ', u.email, u.phone' : ''
+        const query = `
+            SELECT
+                u.id, u.name, u.avatar_url, u.role, b.bio
+                ${contactColumns}
+            FROM users u
+            LEFT JOIN barbers b ON b.user_id = u.id
+            WHERE u.role = 'barber'
+            ORDER BY u.name
+        `
+        const { rows } = await pool.query(query)
+        return rows
+    },
+
     delete: async (id) => {
         const query = 'DELETE FROM users WHERE id = $1 RETURNING id'
         const { rows } = await pool.query(query, [id])

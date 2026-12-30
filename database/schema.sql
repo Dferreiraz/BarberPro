@@ -97,11 +97,11 @@ CREATE INDEX idx_barber_services_service
 CREATE TABLE appointments (
     id SERIAL PRIMARY KEY,
     client_id INTEGER NOT NULL
-        REFERENCES users(id) ON DELETE CASCADE,
+        REFERENCES users(id) ON DELETE RESTRICT,
     barber_id INTEGER NOT NULL
-        REFERENCES barbers(id) ON DELETE CASCADE,
+        REFERENCES barbers(id) ON DELETE RESTRICT,
     service_id INTEGER NOT NULL
-        REFERENCES services(id) ON DELETE CASCADE,
+        REFERENCES services(id) ON DELETE RESTRICT,
     date DATE NOT NULL,
     time TIME NOT NULL,
     status TEXT NOT NULL DEFAULT 'pending_payment',

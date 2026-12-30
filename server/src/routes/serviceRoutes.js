@@ -43,7 +43,7 @@ router.get('/', serviceController.getAll)
  *       201:
  *         description: Serviço criado com sucesso
  */
-router.post('/', authMiddleware, authorizeRole('barber', 'admin'), validate(createServiceSchema), serviceController.create)
+router.post('/', authMiddleware, authorizeRole('admin'), validate(createServiceSchema), serviceController.create)
 
 /**
  * @swagger
@@ -74,7 +74,7 @@ router.post('/', authMiddleware, authorizeRole('barber', 'admin'), validate(crea
 router.put(
     '/:id',
     authMiddleware,
-    authorizeRole('barber', 'admin'),
+    authorizeRole('admin'),
     validate(updateServiceSchema),
     validate(idParamSchema, 'params'),
     serviceController.update
@@ -100,7 +100,7 @@ router.put(
 router.delete(
     '/:id',
     authMiddleware,
-    authorizeRole('barber', 'admin'),
+    authorizeRole('admin'),
     validate(idParamSchema, 'params'),
     serviceController.delete
 )

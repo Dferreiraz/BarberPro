@@ -2,13 +2,16 @@ const appointmentRepository = require('../repositories/appointmentRepository')
 const serviceRepository = require('../repositories/serviceRepository')
 const AppError = require('../utils/AppError')
 
-// Cliente só pode editar/cancelar os próprios agendamentos; barbeiro/admin, todos.
+// Cliente só gerencia os próprios agendamentos; barbeiro, apenas os da própria
+// agenda; admin pode gerenciar qualquer agendamento.
 const assertCanManageAppointment = (appointment, userId, role) => {
-    if (role !== 'client') return
+    if (role === 'admin') return
 
-    if (Number(appointment.client_id) !== Number(userId)) {
-        throw new AppError('Acesso negado', 403, 'FORBIDDEN')
-    }
+    if (role === 'client' && Number(appointment.client_id) === Number(userId)) return
+
+    if (role === 'barber' && Number(appointment.barber_user_id) === Number(userId)) return
+
+    throw new AppError('Acesso negado', 403, 'FORBIDDEN')
 }
 
 const appointmentService = {
@@ -63,18 +66,32 @@ const appointmentService = {
     },
 
     getAllAppointments: async (userId, role) => {
-        // Cliente recebe apenas os próprios agendamentos; barbeiro/admin, todos.
+        // Cada perfil recebe apenas o escopo permitido:
+        // cliente -> próprios agendamentos; barbeiro -> própria agenda; admin -> todos.
         if (role === 'client') {
             return await appointmentRepository.findByClientId(userId)
         }
-        return await appointmentRepository.findAll()
+        if (role === 'barber') {
+            return await appointmentRepository.findByBarberUserId(userId)
+        }
+        if (role === 'admin') {
+            return await appointmentRepository.findAll()
+        }
+        throw new AppError('Acesso negado', 403, 'FORBIDDEN')
     },
 
-    updateAppointmentStatus: async (id, status, paymentMethod) => {
+    updateAppointmentStatus: async (id, status, paymentMethod, userId, role) => {
         const validStatuses = ['pending_payment', 'confirmed', 'completed', 'cancelled']
         if (!validStatuses.includes(status)) {
             throw new AppError('Status inválido.', 400, 'INVALID_STATUS')
         }
+
+        const current = await appointmentRepository.findByIdWithDetails(id)
+        if (!current) {
+            throw new AppError('Agendamento não encontrado.', 404, 'NOT_FOUND')
+        }
+
+        assertCanManageAppointment(current, userId, role)
 
         const updated = await appointmentRepository.updateStatus(id, status, paymentMethod)
         if (!updated) {

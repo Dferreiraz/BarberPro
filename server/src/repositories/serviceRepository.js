@@ -52,6 +52,12 @@ const serviceRepository = {
         return rows[0]
     },
 
+    hasAppointments: async (serviceId) => {
+        const query = 'SELECT 1 FROM appointments WHERE service_id = $1 LIMIT 1'
+        const { rows } = await pool.query(query, [serviceId])
+        return rows.length > 0
+    },
+
     delete: async (id) => {
         const query = 'DELETE FROM services WHERE id = $1 RETURNING id'
         const { rows } = await pool.query(query, [id])

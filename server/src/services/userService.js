@@ -8,9 +8,9 @@ const userService = {
         return await userRepository.findAll()
     },
 
-    getBarbers: async () => {
-        const users = await userRepository.findAll()
-        return users.filter(user => user.role === 'barber')
+    getBarbers: async (role) => {
+        const includeContact = role === 'barber' || role === 'admin'
+        return await userRepository.findBarbers({ includeContact })
     },
 
     getClients: async () => {
@@ -50,10 +50,18 @@ const userService = {
             throw new AppError('Você não pode excluir sua própria conta pela lista de gerenciamento.', 400, 'CANNOT_DELETE_SELF')
         }
 
-        // Proteção: Verificar se o cliente possui agendamentos no histórico
-        const { rows } = await pool.query('SELECT id FROM appointments WHERE client_id = $1', [id])
+        // Proteção: bloquear exclusão de qualquer usuário com histórico de
+        // agendamentos, seja como cliente ou como barbeiro.
+        const { rows } = await pool.query(
+            `SELECT 1
+             FROM appointments a
+             LEFT JOIN barbers b ON b.id = a.barber_id
+             WHERE a.client_id = $1 OR b.user_id = $1
+             LIMIT 1`,
+            [id]
+        )
         if (rows.length > 0) {
-            throw new AppError('Não é possível excluir um cliente que possui histórico de agendamentos.', 409, 'USER_HAS_APPOINTMENTS')
+            throw new AppError('Não é possível excluir um usuário que possui histórico de agendamentos.', 409, 'USER_HAS_APPOINTMENTS')
         }
 
         // Se estiver tudo certo, exclui o usuário

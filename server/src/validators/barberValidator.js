@@ -12,7 +12,8 @@ const updateBarberProfileSchema = z.object({
     commission_rate: z.coerce
         .number({ error: 'Taxa de comissão inválida' })
         .min(0, 'Taxa de comissão deve estar entre 0 e 100')
-        .max(100, 'Taxa de comissão deve estar entre 0 e 100'),
+        .max(100, 'Taxa de comissão deve estar entre 0 e 100')
+        .optional(),
 })
 
 module.exports = { updateBarberProfileSchema }

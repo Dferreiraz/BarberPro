@@ -1,11 +1,19 @@
 const financialRepository = require('../repositories/financialRepository')
+const AppError = require('../utils/AppError')
 
 const financialService = {
-    getDashboardData: async () => {
+    getDashboardData: async (userId, role) => {
+        if (role !== 'barber' && role !== 'admin') {
+            throw new AppError('Acesso negado', 403, 'FORBIDDEN')
+        }
+
+        // Barbeiro vê somente os próprios números; admin vê o consolidado da loja.
+        const barberUserId = role === 'barber' ? userId : null
+
         const [dailyData, paymentMethods, barberCommissions] = await Promise.all([
-            financialRepository.getDailyRevenueAndCommissions(),
-            financialRepository.getRevenueByPaymentMethod(),
-            financialRepository.getBarberCommissionsCurrentMonth()
+            financialRepository.getDailyRevenueAndCommissions(barberUserId),
+            financialRepository.getRevenueByPaymentMethod(barberUserId),
+            financialRepository.getBarberCommissionsCurrentMonth(barberUserId)
         ])
 
         // Cálculo de totais gerais para os cards do dashboard
