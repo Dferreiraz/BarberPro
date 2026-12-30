@@ -12,7 +12,7 @@ const userController = {
 
     getBarbers: async (req, res, next) => {
         try {
-            const barbers = await userService.getBarbers()
+            const barbers = await userService.getBarbers(req.userRole)
             res.status(200).json(barbers)
         } catch (error) {
             next(error)

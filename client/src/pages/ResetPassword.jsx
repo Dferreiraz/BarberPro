@@ -58,14 +58,16 @@ export default function ResetPassword() {
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="block text-sm mb-1 text-[var(--color-text)]">Código de 6 dígitos</label>
+            <label htmlFor="reset-token" className="block text-sm mb-1 text-[var(--color-text)]">Código de recuperação</label>
             <input 
+              id="reset-token"
               type="text" 
-              maxLength="6"
+              maxLength={64}
+              autoComplete="one-time-code"
               value={token}
-              onChange={(e) => setToken(e.target.value.replace(/\D/g, ''))}
+              onChange={(e) => setToken(e.target.value.trim())}
               required
-              className="w-full p-2 rounded bg-[var(--color-background)] border border-[#2A2A2A] text-[var(--color-text)] text-center text-2xl tracking-widest focus:outline-none focus:border-[var(--color-primary)]"
+              className="w-full p-2 rounded bg-[var(--color-background)] border border-[#2A2A2A] text-[var(--color-text)] font-mono text-sm focus:outline-none focus:border-[var(--color-primary)]"
             />
           </div>
 

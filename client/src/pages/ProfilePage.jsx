@@ -4,7 +4,7 @@ import useAuthStore from '../store/useAuthStore'
 import barberService from '../services/barberService'
 
 export default function ProfilePage() {
-    const { user, login } = useAuthStore()
+    const { user, token, setAuth } = useAuthStore()
     const navigate = useNavigate()
     const [loading, setLoading] = useState(true)
     const [saving, setSaving] = useState(false)
@@ -99,8 +99,9 @@ export default function ProfilePage() {
             await barberService.updateProfile(formData)
             
             const updatedUser = { ...user, name: formData.name, phone: formData.phone }
-            const token = localStorage.getItem('@BarberPro:token')
-            login(updatedUser, token)
+            if (token) {
+                setAuth(updatedUser, token)
+            }
 
             setMessage({ type: 'success', text: 'Perfil atualizado com sucesso!' })
         } catch (error) {

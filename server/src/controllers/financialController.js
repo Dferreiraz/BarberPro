@@ -3,8 +3,7 @@ const financialService = require('../services/financialService')
 const financialController = {
     getDashboard: async (req, res, next) => {
         try {
-            // Opcional: Adicionar verificação aqui para garantir que só 'barber' ou 'admin' acessa
-            const data = await financialService.getDashboardData()
+            const data = await financialService.getDashboardData(req.userId, req.userRole)
             res.status(200).json(data)
         } catch (error) {
             next(error)

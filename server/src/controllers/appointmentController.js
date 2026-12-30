@@ -44,7 +44,13 @@ const appointmentController = {
             const { id } = req.params
             const { status, paymentMethod } = req.body
             
-            const updated = await appointmentService.updateAppointmentStatus(id, status, paymentMethod)
+            const updated = await appointmentService.updateAppointmentStatus(
+                id,
+                status,
+                paymentMethod,
+                req.userId,
+                req.userRole
+            )
             
             res.status(200).json({
                 message: 'Status do agendamento atualizado',

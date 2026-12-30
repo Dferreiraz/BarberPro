@@ -1,8 +1,20 @@
+const crypto = require('node:crypto')
 const userRepository = require('../repositories/userRepository')
 const pool = require('../database/pool')
 const bcrypt = require('bcryptjs')
 const jwt = require('jsonwebtoken')
 const logger = require('../config/logger')
+const { getJwtSecret } = require('../config/auth')
+const AppError = require('../utils/AppError')
+
+const RESET_TOKEN_TTL_MS = 15 * 60 * 1000
+const GENERIC_RESET_MESSAGE = 'Se este e-mail estiver cadastrado, você receberá as instruções para redefinir a senha.'
+const INVALID_RESET_TOKEN_MESSAGE = 'Código de recuperação inválido ou expirado. Solicite um novo.'
+
+const hashResetToken = (token) => crypto.createHash('sha256').update(token).digest('hex')
+
+const buildInvalidResetTokenError = () =>
+    new AppError(INVALID_RESET_TOKEN_MESSAGE, 400, 'INVALID_RESET_TOKEN')
 
 const authService = {
     register: async (userData) => {
@@ -10,9 +22,9 @@ const authService = {
         try {
             await client.query('BEGIN')
             
-            const existingUser = await userRepository.findByEmail(userData.email)
+            const existingUser = await userRepository.findByEmail(userData.email, client)
             if (existingUser) {
-                throw new Error('Este Email já está cadastrado')
+                throw new AppError('Este Email já está cadastrado', 409, 'EMAIL_ALREADY_EXISTS')
             }
 
             const saltRounds = 10
@@ -27,21 +39,25 @@ const authService = {
                 phone: userData.phone || null
             }
 
-            const newUser = await userRepository.create(dataToSave)
+            const newUser = await userRepository.create(dataToSave, client)
 
             await client.query('COMMIT')
             const { password_hash, ...userWithoutPassword } = newUser
             
             const token = jwt.sign(
                 { id: userWithoutPassword.id, role: userWithoutPassword.role },
-                process.env.JWT_SECRET || 'segredo_super_secreto',
-                { expiresIn: '7d' }
+                getJwtSecret(),
+                { expiresIn: '7d', algorithm: 'HS256' }
             )
 
             return { token, user: userWithoutPassword }
 
         } catch (error) {
             await client.query('ROLLBACK')
+            if (error.code === '23505') {
+                logger.warn(`Conflito de e-mail no registro: ${error.code}`)
+                throw new AppError('Este Email já está cadastrado', 409, 'EMAIL_ALREADY_EXISTS')
+            }
             logger.error(`Erro no registro: ${error.message}`)
             throw error
         } finally {
@@ -54,13 +70,13 @@ const authService = {
         const isPasswordValid = user && await bcrypt.compare(userData.password, user.password_hash)
         
         if (!user || !isPasswordValid) {
-            throw new Error('E-mail ou senha inválidos')
+            throw new AppError('E-mail ou senha inválidos', 401, 'INVALID_CREDENTIALS')
         }
 
         const token = jwt.sign(
             { id: user.id, role: user.role },
-            process.env.JWT_SECRET || 'segredo_super_secreto',
-            { expiresIn: '7d' }
+            getJwtSecret(),
+            { expiresIn: '7d', algorithm: 'HS256' }
         )
 
         const { password_hash, ...userWithoutPassword } = user
@@ -69,36 +85,45 @@ const authService = {
 
     requestPasswordReset: async (email) => {
         const user = await userRepository.findByEmail(email)
+
+        // Resposta sempre genérica para não revelar se o e-mail está cadastrado.
         if (!user) {
-            throw new Error('Se este e-mail estiver cadastrado, você receberá as instruções.')
+            return { message: GENERIC_RESET_MESSAGE }
         }
 
-        const resetToken = Math.floor(100000 + Math.random() * 900000).toString()
-        const expires = new Date(Date.now() + 15 * 60 * 1000)
+        const resetToken = crypto.randomBytes(32).toString('hex')
+        const resetTokenHash = hashResetToken(resetToken)
+        const expires = new Date(Date.now() + RESET_TOKEN_TTL_MS)
 
-        await userRepository.updateResetToken(user.id, resetToken, expires)
+        await userRepository.updateResetToken(user.id, resetTokenHash, expires)
 
-        return { 
-            message: 'Código de recuperação gerado. (Modo MVP: use este código)', 
-            resetToken 
-        }
+        // O token bruto não deve trafegar na resposta HTTP; o envio ao usuário
+        // (e-mail/WhatsApp) deve ser feito por um canal fora desta resposta.
+        return { message: GENERIC_RESET_MESSAGE }
     },
 
     resetPassword: async (token, newPassword) => {
-        const user = await userRepository.findByResetToken(token)
-        
-        if (!user) {
-            throw new Error('Código de recuperação inválido.')
+        const resetTokenHash = hashResetToken(token)
+        const user = await userRepository.findByResetToken(resetTokenHash)
+
+        if (!user || !user.reset_token_expires) {
+            throw buildInvalidResetTokenError()
         }
 
         if (new Date() > new Date(user.reset_token_expires)) {
-            throw new Error('O código de recuperação expirou. Solicite um novo.')
+            throw buildInvalidResetTokenError()
         }
 
         const saltRounds = 10
         const passwordHash = await bcrypt.hash(newPassword, saltRounds)
-        await userRepository.updatePassword(user.id, passwordHash)
-        
+
+        // Consumo atômico: só atualiza se o hash ainda for o mesmo e não expirou,
+        // garantindo uso único mesmo em requisições concorrentes.
+        const updated = await userRepository.updatePassword(user.id, passwordHash, resetTokenHash)
+        if (!updated) {
+            throw buildInvalidResetTokenError()
+        }
+
         return { message: 'Senha alterada com sucesso!' }
     },
 

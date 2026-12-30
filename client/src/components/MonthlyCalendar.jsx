@@ -1,13 +1,14 @@
 import { useState, useEffect } from 'react'
 import { 
     startOfMonth, endOfMonth, startOfWeek, endOfWeek, 
-    addDays, format, isSameMonth, isSameDay, addMonths, subMonths 
+    addDays, format, isSameMonth, addMonths, subMonths
 } from 'date-fns'
 import { ptBR } from 'date-fns/locale'
 import appointmentService from '../services/appointmentService'
+import { getTodaySaoPaulo, parseDateOnly, toDateOnlyString } from '../utils/date'
 
 export default function MonthlyCalendar() {
-    const [currentMonth, setCurrentMonth] = useState(new Date())
+    const [currentMonth, setCurrentMonth] = useState(() => parseDateOnly(getTodaySaoPaulo()))
     const [appointments, setAppointments] = useState([])
 
     useEffect(() => {
@@ -68,8 +69,9 @@ export default function MonthlyCalendar() {
         while (day <= endDate) {
             for (let i = 0; i < 7; i++) {
                 const currentDay = day
+                const currentKey = format(currentDay, 'yyyy-MM-dd')
                 const dayAppointments = appointments.filter(apt => 
-                    isSameDay(new Date(apt.date), currentDay)
+                    toDateOnlyString(apt.date) === currentKey
                 )
 
                 days.push(

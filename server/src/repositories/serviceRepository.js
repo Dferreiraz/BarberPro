@@ -7,9 +7,9 @@ const serviceRepository = {
         return rows[0]
     },
 
-    findById: async (id) => {
+    findById: async (id, db = pool) => {
         const query = 'SELECT * FROM services WHERE id = $1'
-        const { rows } = await pool.query(query, [id])
+        const { rows } = await db.query(query, [id])
         return rows[0]
     },
 
@@ -50,6 +50,12 @@ const serviceRepository = {
             id
         ])
         return rows[0]
+    },
+
+    hasAppointments: async (serviceId) => {
+        const query = 'SELECT 1 FROM appointments WHERE service_id = $1 LIMIT 1'
+        const { rows } = await pool.query(query, [serviceId])
+        return rows.length > 0
     },
 
     delete: async (id) => {

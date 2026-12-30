@@ -15,6 +15,8 @@ CREATE TABLE users (
     phone TEXT,
     role TEXT NOT NULL DEFAULT 'client',
     avatar_url TEXT,
+    reset_token TEXT,
+    reset_token_expires TIMESTAMPTZ,
     created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
 
@@ -95,11 +97,11 @@ CREATE INDEX idx_barber_services_service
 CREATE TABLE appointments (
     id SERIAL PRIMARY KEY,
     client_id INTEGER NOT NULL
-        REFERENCES users(id) ON DELETE CASCADE,
+        REFERENCES users(id) ON DELETE RESTRICT,
     barber_id INTEGER NOT NULL
-        REFERENCES barbers(id) ON DELETE CASCADE,
+        REFERENCES barbers(id) ON DELETE RESTRICT,
     service_id INTEGER NOT NULL
-        REFERENCES services(id) ON DELETE CASCADE,
+        REFERENCES services(id) ON DELETE RESTRICT,
     date DATE NOT NULL,
     time TIME NOT NULL,
     status TEXT NOT NULL DEFAULT 'pending_payment',
@@ -131,10 +133,13 @@ CREATE TABLE appointments (
         ),
 
     CONSTRAINT appointments_price_check
-        CHECK (total_price >= 0),
-
-    UNIQUE(barber_id, date, time)
+        CHECK (total_price >= 0)
 );
+
+-- Slots cancelados liberam o horário para uma nova reserva.
+CREATE UNIQUE INDEX appointments_unique_active_slot
+    ON appointments(barber_id, date, time)
+    WHERE status <> 'cancelled';
 
 CREATE INDEX idx_appointments_client
     ON appointments(client_id);

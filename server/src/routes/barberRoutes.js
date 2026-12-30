@@ -3,6 +3,8 @@ const router = express.Router()
 const barberController = require('../controllers/barberController')
 const authMiddleware = require('../middlewares/authMiddleware')
 const authorizeRole = require('../middlewares/authorizeRole')
+const validate = require('../middlewares/validate')
+const { updateBarberProfileSchema } = require('../validators/barberValidator')
 
 router.use(authMiddleware)
 
@@ -50,6 +52,6 @@ router.get('/profile', authorizeRole('barber', 'admin'), barberController.getPro
  *       200:
  *         description: Perfil atualizado com sucesso
  */
-router.put('/profile', authorizeRole('barber', 'admin'), barberController.updateProfile)
+router.put('/profile', authorizeRole('barber', 'admin'), validate(updateBarberProfileSchema), barberController.updateProfile)
 
 module.exports = router

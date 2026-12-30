@@ -1,12 +1,16 @@
 import { useState, useEffect } from 'react'
 import useAuthStore from '../store/useAuthStore'
 import appointmentService from '../services/appointmentService'
+import financialService from '../services/financialService'
 import MonthlyCalendar from '../components/MonthlyCalendar' 
+import { formatDateBR, getTodaySaoPaulo, parseDateOnly, toDateOnlyString } from '../utils/date'
 
 export default function Dashboard() {
   const { user } = useAuthStore()
   const [appointments, setAppointments] = useState([])
   const [loading, setLoading] = useState(true)
+  const [financialData, setFinancialData] = useState(null)
+  const [financialLoading, setFinancialLoading] = useState(false)
 
   useEffect(() => {
     const loadData = async () => {
@@ -26,7 +30,7 @@ export default function Dashboard() {
         }
 
         // Ordenar por data (mais próximos primeiro)
-        userAppointments.sort((a, b) => new Date(a.date) - new Date(b.date))
+        userAppointments.sort((a, b) => toDateOnlyString(a.date).localeCompare(toDateOnlyString(b.date)))
         setAppointments(userAppointments)
       } catch (error) {
         console.error('Erro ao carregar agendamentos:', error)
@@ -37,13 +41,34 @@ export default function Dashboard() {
     loadData()
   }, [user])
 
+  useEffect(() => {
+    let cancelled = false
+
+    const loadFinancial = async () => {
+      if (user?.role !== 'barber' && user?.role !== 'admin') return
+      setFinancialLoading(true)
+      try {
+        const data = await financialService.getDashboardData()
+        if (!cancelled) setFinancialData(data)
+      } catch (error) {
+        console.error('Erro ao carregar faturamento:', error)
+        if (!cancelled) setFinancialData(null)
+      } finally {
+        if (!cancelled) setFinancialLoading(false)
+      }
+    }
+
+    loadFinancial()
+    return () => { cancelled = true }
+  }, [user])
+
   if (loading) return <div className="text-center mt-10 text-[var(--color-text)]">Carregando dashboard...</div>
 
   const isClient = user?.role === 'client'
 
   // Cálculos para as estatísticas do Barbeiro (ignorando cancelados)
-  const todayStr = new Date().toISOString().split('T')[0]
-  const todayAppointments = appointments.filter(a => a.date.startsWith(todayStr))
+  const todayStr = getTodaySaoPaulo()
+  const todayAppointments = appointments.filter(a => toDateOnlyString(a.date) === todayStr)
   const totalActiveAppointments = appointments.length
 
   return (
@@ -85,10 +110,10 @@ export default function Dashboard() {
                     {/* Bloco de Data Estilo Calendário */}
                     <div className="bg-[var(--color-primary)] text-black font-bold rounded-lg p-3 text-center min-w-[70px]">
                       <div className="text-xs uppercase">
-                        {new Date(apt.date).toLocaleDateString('pt-BR', { month: 'short' })}
+                        {formatDateBR(apt.date, { month: 'short' })}
                       </div>
                       <div className="text-2xl">
-                        {new Date(apt.date).getDate()}
+                        {parseDateOnly(apt.date)?.getDate()}
                       </div>
                     </div>
                     <div>
@@ -128,8 +153,15 @@ export default function Dashboard() {
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             <div className="bg-[var(--color-surface)] p-6 rounded-lg border border-[#2A2A2A]">
               <h3 className="text-gray-400 text-sm mb-2">Faturamento do Mês</h3>
-              {/* Placeholder: Será alimentado pela API financeira na Fase 3 */}
-              <p className="text-3xl font-bold text-[var(--color-text)]">R$ 0,00</p>
+              <p className="text-3xl font-bold text-[var(--color-text)]" aria-live="polite">
+                {financialLoading ? (
+                  'Carregando...'
+                ) : financialData ? (
+                  `R$ ${Number(financialData.summary.totalRevenueMonth).toFixed(2)}`
+                ) : (
+                  <span className="text-base font-normal text-gray-400">Não foi possível carregar</span>
+                )}
+              </p>
             </div>
             
             <div className="bg-[var(--color-surface)] p-6 rounded-lg border border-[#2A2A2A]">

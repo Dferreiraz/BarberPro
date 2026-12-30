@@ -4,7 +4,12 @@ const appointmentController = require('../controllers/appointmentController')
 const authMiddleware = require('../middlewares/authMiddleware')
 const authorizeRole = require('../middlewares/authorizeRole')
 const validate = require('../middlewares/validate')
-const { createAppointmentSchema } = require('../validators/appointmentValidator')
+const {
+    createAppointmentSchema,
+    updateAppointmentSchema,
+    updateAppointmentStatusSchema,
+} = require('../validators/appointmentValidator')
+const { idParamSchema } = require('../validators/paramsValidator')
 
 // Todas as rotas de agendamento devem ser protegidas
 router.use(authMiddleware)
@@ -73,7 +78,13 @@ router.post('/', validate(createAppointmentSchema), appointmentController.create
  *       200:
  *         description: Status atualizado com sucesso
  */
-router.patch('/:id/status', authorizeRole('barber', 'admin'), appointmentController.updateStatus)
+router.patch(
+    '/:id/status',
+    authorizeRole('barber', 'admin'),
+    validate(updateAppointmentStatusSchema),
+    validate(idParamSchema, 'params'),
+    appointmentController.updateStatus
+)
 
 /**
  * @swagger
@@ -90,7 +101,7 @@ router.patch('/:id/status', authorizeRole('barber', 'admin'), appointmentControl
  *       200:
  *         description: Agendamento cancelado com sucesso
  */
-router.patch('/:id/cancel', appointmentController.cancel)
+router.patch('/:id/cancel', validate(idParamSchema, 'params'), appointmentController.cancel)
 
 /**
  * @swagger
@@ -117,6 +128,11 @@ router.patch('/:id/cancel', appointmentController.cancel)
  *       200:
  *         description: Agendamento atualizado com sucesso
  */
-router.put('/:id', appointmentController.update)
+router.put(
+    '/:id',
+    validate(updateAppointmentSchema),
+    validate(idParamSchema, 'params'),
+    appointmentController.update
+)
 
 module.exports = router

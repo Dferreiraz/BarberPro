@@ -8,8 +8,7 @@ export default function Register() {
     name: '',
     email: '',
     phone: '',
-    password: '',
-    role: 'client'
+    password: ''
   })
   const [error, setError] = useState('')
   const [success, setSuccess] = useState('')
@@ -32,8 +31,10 @@ export default function Register() {
 
     try {
       const payload = {
-        ...formData,
-        phone: formData.role === 'barber' ? formData.phone : undefined
+        name: formData.name,
+        email: formData.email,
+        password: formData.password,
+        phone: formData.phone.trim() || undefined
       }
 
       const response = await authService.register(payload)
@@ -47,8 +48,7 @@ export default function Register() {
 
       setAuth(userData, token)
       
-      const roleName = userData.role === 'barber' ? 'Barbeiro' : 'Cliente'
-      setSuccess(`Conta de ${roleName} criada com sucesso! Redirecionando...`)
+      setSuccess('Conta criada com sucesso! Redirecionando...')
 
       setTimeout(() => {
         navigate('/dashboard')
@@ -82,45 +82,61 @@ export default function Register() {
         )}
 
         <form onSubmit={handleSubmit} className="space-y-4">
-          <div className="grid grid-cols-2 gap-4 mb-4">
-            <label className={`cursor-pointer border rounded-lg p-3 text-center transition ${formData.role === 'client' ? 'border-[var(--color-primary)] bg-[var(--color-primary)]/10' : 'border-[#2A2A2A]'}`}>
-              <input 
-                type="radio" name="role" value="client" checked={formData.role === 'client'} onChange={handleChange} className="hidden" 
-              />
-              <span className={`font-bold ${formData.role === 'client' ? 'text-[var(--color-primary)]' : 'text-gray-400'}`}>
-                Sou Cliente
-              </span>
-            </label>
-            <label className={`cursor-pointer border rounded-lg p-3 text-center transition ${formData.role === 'barber' ? 'border-[var(--color-primary)] bg-[var(--color-primary)]/10' : 'border-[#2A2A2A]'}`}>
-              <input 
-                type="radio" name="role" value="barber" checked={formData.role === 'barber'} onChange={handleChange} className="hidden" 
-              />
-              <span className={`font-bold ${formData.role === 'barber' ? 'text-[var(--color-primary)]' : 'text-gray-400'}`}>
-                Sou Barbeiro
-              </span>
-            </label>
+          <div>
+            <label htmlFor="register-name" className="block text-sm mb-1 text-[var(--color-text)]">Nome Completo</label>
+            <input
+              id="register-name"
+              name="name"
+              type="text"
+              autoComplete="name"
+              value={formData.name}
+              onChange={handleChange}
+              required
+              className="w-full p-2 rounded bg-[var(--color-background)] border border-[#2A2A2A] text-[var(--color-text)] focus:outline-none focus:border-[var(--color-primary)]"
+            />
           </div>
 
           <div>
-            <label className="block text-sm mb-1 text-[var(--color-text)]">Nome Completo</label>
-            <input name="name" type="text" value={formData.name} onChange={handleChange} required className="w-full p-2 rounded bg-[var(--color-background)] border border-[#2A2A2A] text-[var(--color-text)] focus:outline-none focus:border-[var(--color-primary)]" />
+            <label htmlFor="register-email" className="block text-sm mb-1 text-[var(--color-text)]">E-mail</label>
+            <input
+              id="register-email"
+              name="email"
+              type="email"
+              autoComplete="email"
+              value={formData.email}
+              onChange={handleChange}
+              required
+              className="w-full p-2 rounded bg-[var(--color-background)] border border-[#2A2A2A] text-[var(--color-text)] focus:outline-none focus:border-[var(--color-primary)]"
+            />
           </div>
 
           <div>
-            <label className="block text-sm mb-1 text-[var(--color-text)]">E-mail</label>
-            <input name="email" type="email" value={formData.email} onChange={handleChange} required className="w-full p-2 rounded bg-[var(--color-background)] border border-[#2A2A2A] text-[var(--color-text)] focus:outline-none focus:border-[var(--color-primary)]" />
+            <label htmlFor="register-phone" className="block text-sm mb-1 text-[var(--color-text)]">WhatsApp (opcional)</label>
+            <input
+              id="register-phone"
+              name="phone"
+              type="tel"
+              autoComplete="tel"
+              placeholder="5511999998888"
+              value={formData.phone}
+              onChange={handleChange}
+              className="w-full p-2 rounded bg-[var(--color-background)] border border-[#2A2A2A] text-[var(--color-text)] focus:outline-none focus:border-[var(--color-primary)]"
+            />
           </div>
 
-          {formData.role === 'barber' && (
-            <div>
-              <label className="block text-sm mb-1 text-[var(--color-text)]">WhatsApp (Obrigatório para Barbeiro)</label>
-              <input name="phone" type="text" placeholder="5511999998888" value={formData.phone} onChange={handleChange} required className="w-full p-2 rounded bg-[var(--color-background)] border border-[#2A2A2A] text-[var(--color-text)] focus:outline-none focus:border-[var(--color-primary)]" />
-            </div>
-          )}
-
           <div>
-            <label className="block text-sm mb-1 text-[var(--color-text)]">Senha</label>
-            <input name="password" type="password" value={formData.password} onChange={handleChange} required minLength={6} className="w-full p-2 rounded bg-[var(--color-background)] border border-[#2A2A2A] text-[var(--color-text)] focus:outline-none focus:border-[var(--color-primary)]" />
+            <label htmlFor="register-password" className="block text-sm mb-1 text-[var(--color-text)]">Senha</label>
+            <input
+              id="register-password"
+              name="password"
+              type="password"
+              autoComplete="new-password"
+              value={formData.password}
+              onChange={handleChange}
+              required
+              minLength={6}
+              className="w-full p-2 rounded bg-[var(--color-background)] border border-[#2A2A2A] text-[var(--color-text)] focus:outline-none focus:border-[var(--color-primary)]"
+            />
           </div>
 
           <button type="submit" disabled={loading || success !== ''} className="w-full bg-[var(--color-primary)] text-black font-bold py-2 rounded hover:opacity-90 transition disabled:opacity-50 disabled:cursor-not-allowed">

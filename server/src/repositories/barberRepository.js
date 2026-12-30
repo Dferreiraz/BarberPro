@@ -1,11 +1,13 @@
 const pool = require('../database/pool')
 
 const barberRepository = {
-    findAll: async () => {
+    findAll: async ({ includeContact = false } = {}) => {
+        // Campos públicos por padrão; contato/comissão só para barbeiro/admin.
+        const contactColumns = includeContact ? ', u.email, u.phone, b.commission_rate' : ''
         const query = `
             SELECT 
-                b.id, b.bio, b.commission_rate, b.is_available,
-                u.name, u.email, u.phone
+                b.id, b.bio, b.is_available, u.name, u.avatar_url
+                ${contactColumns}
             FROM barbers b
             JOIN users u ON b.user_id = u.id
             WHERE b.is_available = true
@@ -36,18 +38,19 @@ const barberRepository = {
             UPDATE barbers 
             SET bio = $1, commission_rate = $2
             WHERE user_id = $3
-            RETURNING *
+            RETURNING id, user_id, bio, commission_rate, is_available, created_at
         `
         await pool.query(queryBarber, [barberData.bio, barberData.commission_rate, userId])
 
-        // Atualiza tabela users (apenas o telefone, que é crucial para o WhatsApp)
+        // Atualiza tabela users (apenas o telefone, que é crucial para o WhatsApp).
+        // Projeção explícita: nunca retornar password_hash.
         const queryUser = `
             UPDATE users 
             SET phone = $1
             WHERE id = $2
-            RETURNING *
+            RETURNING id, name, email, phone, role, avatar_url, created_at, updated_at
         `
-        const { rows } = await pool.query(queryUser, [userData.phone, userId])
+        const { rows } = await pool.query(queryUser, [userData.phone ?? null, userId])
         return rows[0]
     },
 
