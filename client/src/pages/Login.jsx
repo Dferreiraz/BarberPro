@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useNavigate, Link } from 'react-router-dom' 
 import authService from '../services/authService'
 import useAuthStore from '../store/useAuthStore'
+import { getApiErrorMessage } from '../utils/apiError'
 
 export default function Login() {
   const [email, setEmail] = useState('')
@@ -52,7 +53,7 @@ export default function Login() {
       setAuth(user, token)
       navigate('/dashboard')
     } catch (err) {
-      setApiError(err.response?.data?.message || 'Erro ao fazer login. Verifique suas credenciais.')
+      setApiError(getApiErrorMessage(err, 'Erro ao fazer login. Verifique suas credenciais.'))
     } finally {
       setLoading(false)
     }

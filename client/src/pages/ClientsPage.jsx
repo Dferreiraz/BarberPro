@@ -2,6 +2,9 @@ import { useEffect, useRef, useState } from 'react'
 import api from '../services/api'
 import userService from '../services/userService'
 import Skeleton from '../components/Skeleton'
+import ErrorState from '../components/ErrorState'
+import { useToast } from '../context/ToastContext'
+import { getApiErrorMessage } from '../utils/apiError'
 
 const EMPTY_FORM = { name: '', email: '', phone: '', password: '' }
 
@@ -10,7 +13,9 @@ const inputClass = 'w-full min-h-[44px] px-3 py-2 rounded bg-[var(--color-backgr
 export default function ClientsPage() {
     const [clients, setClients] = useState([])
     const [loading, setLoading] = useState(true)
+    const [loadError, setLoadError] = useState('')
     const [deletingId, setDeletingId] = useState(null)
+    const { success: toastSuccess, error: toastError } = useToast()
 
     const [isModalOpen, setIsModalOpen] = useState(false)
     const [formData, setFormData] = useState(EMPTY_FORM)
@@ -23,22 +28,26 @@ export default function ClientsPage() {
     const openButtonRef = useRef(null)
 
     useEffect(() => {
+        let cancelled = false
+
         const loadClients = async () => {
+            setLoading(true)
+            setLoadError('')
             try {
                 const response = await api.get('/users/clients')
-                setClients(response.data)
+                if (!cancelled) setClients(response.data)
             } catch (error) {
                 console.error('Erro ao carregar clientes:', error)
-                setFeedback({
-                    type: 'error',
-                    message: error.response?.data?.message || 'Erro ao carregar clientes.'
-                })
+                if (!cancelled) {
+                    setLoadError(getApiErrorMessage(error, 'Erro ao carregar clientes.'))
+                }
             } finally {
-                setLoading(false)
+                if (!cancelled) setLoading(false)
             }
         }
 
         loadClients()
+        return () => { cancelled = true }
     }, [refreshKey])
 
     // Foco inicial no primeiro campo ao abrir o modal.
@@ -123,9 +132,9 @@ export default function ClientsPage() {
         try {
             await userService.delete(id)
             setClients(clients.filter(client => client.id !== id))
-            alert('Cliente excluído com sucesso!')
+            toastSuccess('Cliente excluído com sucesso!')
         } catch (error) {
-            alert(error.response?.data?.message || 'Erro ao excluir cliente.')
+            toastError(getApiErrorMessage(error, 'Erro ao excluir cliente.'))
         } finally {
             setDeletingId(null)
         }
@@ -147,6 +156,14 @@ export default function ClientsPage() {
                         </div>
                     ))}
                 </div>
+            </div>
+        )
+    }
+
+    if (loadError) {
+        return (
+            <div className="p-4 md:p-8">
+                <ErrorState message={loadError} onRetry={() => setRefreshKey(key => key + 1)} />
             </div>
         )
     }

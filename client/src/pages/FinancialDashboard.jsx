@@ -2,25 +2,37 @@ import { useState, useEffect } from 'react'
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts'
 import financialService from '../services/financialService'
 import Skeleton from '../components/Skeleton'
+import ErrorState from '../components/ErrorState'
+import { getApiErrorMessage } from '../utils/apiError'
 import { formatDateBR } from '../utils/date'
 
 export default function FinancialDashboard() {
     const [data, setData] = useState(null)
     const [loading, setLoading] = useState(true)
+    const [loadError, setLoadError] = useState('')
+    const [reloadKey, setReloadKey] = useState(0)
 
     useEffect(() => {
+        let cancelled = false
+
         const loadData = async () => {
+            setLoading(true)
+            setLoadError('')
             try {
                 const result = await financialService.getDashboardData()
-                setData(result)
+                if (!cancelled) setData(result)
             } catch (error) {
                 console.error('Erro ao carregar dados financeiros:', error)
+                if (!cancelled) {
+                    setLoadError(getApiErrorMessage(error, 'Erro ao carregar dados financeiros.'))
+                }
             } finally {
-                setLoading(false)
+                if (!cancelled) setLoading(false)
             }
         }
         loadData()
-    }, [])
+        return () => { cancelled = true }
+    }, [reloadKey])
 
     if (loading) {
         return (
@@ -38,7 +50,16 @@ export default function FinancialDashboard() {
         )
     }
 
-    if (!data) return <div className="text-center mt-10 text-red-500 p-4">Erro ao carregar dados.</div>
+    if (loadError || !data) {
+        return (
+            <div className="p-4 md:p-8">
+                <ErrorState
+                    message={loadError || 'Erro ao carregar dados financeiros.'}
+                    onRetry={() => setReloadKey(key => key + 1)}
+                />
+            </div>
+        )
+    }
 
     const COLORS = ['#D4AF37', '#10B981', '#3B82F6', '#EF4444']
     const chartData = data.dailyTrend.map(item => ({

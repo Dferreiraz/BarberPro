@@ -3,17 +3,50 @@ import appointmentService from '../services/appointmentService'
 import api from '../services/api'
 import useAuthStore from '../store/useAuthStore'
 import Skeleton from '../components/Skeleton'
+import ErrorState from '../components/ErrorState'
+import { useToast } from '../context/ToastContext'
+import { getApiErrorMessage } from '../utils/apiError'
 import { formatDateBR, toDateOnlyString } from '../utils/date'
+
+const PAYMENT_METHODS = [
+    { value: 'pix', label: 'Pix' },
+    { value: 'cash', label: 'Dinheiro' },
+    { value: 'credit', label: 'Cartão de crédito' },
+    { value: 'debit', label: 'Cartão de débito' },
+]
+
+const filterAndSortAppointments = (list, user) => {
+    let filtered = list.filter(apt => apt.status !== 'cancelled')
+    if (user?.role === 'client') {
+        filtered = filtered.filter(apt => apt.client_id === user.id)
+    }
+    return [...filtered].sort((a, b) => {
+        const dateCompare = toDateOnlyString(a.date).localeCompare(toDateOnlyString(b.date))
+        if (dateCompare !== 0) return dateCompare
+        return (a.time || '').localeCompare(b.time || '')
+    })
+}
+
+const fieldClass = 'w-full p-3 rounded bg-[var(--color-background)] border border-[#2A2A2A] text-[var(--color-text)] focus:outline-none focus:border-[var(--color-primary)]'
+const labelClass = 'block text-sm mb-1 text-[var(--color-text)]'
 
 export default function AppointmentsPage() {
     const { user } = useAuthStore()
     const isBarberOrAdmin = user?.role === 'barber' || user?.role === 'admin'
+    const { success: toastSuccess, error: toastError } = useToast()
 
     const [appointments, setAppointments] = useState([])
     const [loading, setLoading] = useState(true)
+    const [loadError, setLoadError] = useState('')
+    const [reloadKey, setReloadKey] = useState(0)
     const [showForm, setShowForm] = useState(false)
     const [editingAppointment, setEditingAppointment] = useState(null)
     const [whatsappUrl, setWhatsappUrl] = useState(null)
+    const [submitting, setSubmitting] = useState(false)
+    const [processingId, setProcessingId] = useState(null)
+    const [paymentTarget, setPaymentTarget] = useState(null)
+    const [paymentMethod, setPaymentMethod] = useState('pix')
+    const [savingPayment, setSavingPayment] = useState(false)
 
     const [formData, setFormData] = useState({
         barberId: '', serviceId: '', date: '', time: '', totalPrice: '', notes: ''
@@ -22,93 +55,158 @@ export default function AppointmentsPage() {
     const [barbers, setBarbers] = useState([])
 
     useEffect(() => {
+        let cancelled = false
+
         const loadData = async () => {
+            setLoading(true)
+            setLoadError('')
             try {
                 const [appointmentsData, servicesData, barbersData] = await Promise.all([
                     appointmentService.getAll(), api.get('/services'), api.get('/barbers')
                 ])
-                let filtered = appointmentsData.filter(apt => apt.status !== 'cancelled')
-                if (user?.role === 'client') filtered = filtered.filter(apt => apt.client_id === user.id)
-                
-                setAppointments(filtered)
+                if (cancelled) return
+                setAppointments(filterAndSortAppointments(appointmentsData, user))
                 setServices(servicesData.data)
                 setBarbers(barbersData.data)
             } catch (error) {
+                if (cancelled) return
                 console.error('Erro ao carregar dados:', error)
+                setLoadError(getApiErrorMessage(error, 'Erro ao carregar agendamentos.'))
             } finally {
-                setLoading(false)
+                if (!cancelled) setLoading(false)
             }
         }
+
         loadData()
-    }, [user])
+        return () => { cancelled = true }
+    }, [user, reloadKey])
+
+    useEffect(() => {
+        if (!paymentTarget) return
+
+        const handleKeyDown = (event) => {
+            if (event.key === 'Escape' && !savingPayment) {
+                setPaymentTarget(null)
+            }
+        }
+
+        document.addEventListener('keydown', handleKeyDown)
+        return () => document.removeEventListener('keydown', handleKeyDown)
+    }, [paymentTarget, savingPayment])
+
+    const resetForm = () => {
+        setFormData({ barberId: '', serviceId: '', date: '', time: '', totalPrice: '', notes: '' })
+        setEditingAppointment(null)
+        setShowForm(false)
+    }
 
     const handleSubmit = async (e) => {
         e.preventDefault()
+        if (submitting) return
+
+        setSubmitting(true)
         try {
-            const payload = { ...formData, barberId: parseInt(formData.barberId), serviceId: parseInt(formData.serviceId), totalPrice: parseFloat(formData.totalPrice) }
+            const payload = {
+                ...formData,
+                barberId: parseInt(formData.barberId),
+                serviceId: parseInt(formData.serviceId),
+                totalPrice: parseFloat(formData.totalPrice)
+            }
             if (editingAppointment) {
-                await appointmentService.update(editingAppointment.id, { date: formData.date, time: formData.time, notes: formData.notes })
+                await appointmentService.update(editingAppointment.id, {
+                    date: formData.date,
+                    time: formData.time,
+                    notes: formData.notes
+                })
+                toastSuccess('Agendamento atualizado com sucesso.')
             } else {
                 const result = await appointmentService.create(payload)
                 if (result.data.whatsappUrl) setWhatsappUrl(result.data.whatsappUrl)
+                toastSuccess('Agendamento criado com sucesso.')
             }
+
             const updatedList = await appointmentService.getAll()
-            let finalList = user?.role === 'client' ? updatedList.filter(apt => apt.client_id === user.id) : updatedList
-            finalList.sort((a, b) => toDateOnlyString(a.date).localeCompare(toDateOnlyString(b.date)))
-            setAppointments(finalList)
-            setFormData({ barberId: '', serviceId: '', date: '', time: '', totalPrice: '', notes: '' })
-            setEditingAppointment(null)
-            setShowForm(false)
+            setAppointments(filterAndSortAppointments(updatedList, user))
+            resetForm()
         } catch (error) {
-            alert(error.response?.data?.message || 'Erro ao salvar agendamento')
+            toastError(getApiErrorMessage(error, 'Erro ao salvar agendamento.'))
+        } finally {
+            setSubmitting(false)
         }
     }
 
     const handleEdit = (appointment) => {
-        try {
-            setEditingAppointment(appointment)
-            const dateStr = toDateOnlyString(appointment.date)
-            const timeStr = typeof appointment.time === 'string' ? appointment.time.substring(0, 5) : new Date(appointment.time).toTimeString().substring(0, 5)
-            setFormData({ barberId: String(appointment.barber_id), serviceId: String(appointment.service_id), date: dateStr, time: timeStr, totalPrice: String(appointment.total_price), notes: appointment.notes || '' })
-            setShowForm(true)
-            setWhatsappUrl(null)
-            window.scrollTo({ top: 0, behavior: 'smooth' })
-        } catch (error) {
-            console.error("Erro ao preparar edição:", error)
-        }
+        setEditingAppointment(appointment)
+        const dateStr = toDateOnlyString(appointment.date)
+        const timeStr = typeof appointment.time === 'string'
+            ? appointment.time.substring(0, 5)
+            : new Date(appointment.time).toTimeString().substring(0, 5)
+        setFormData({
+            barberId: String(appointment.barber_id),
+            serviceId: String(appointment.service_id),
+            date: dateStr,
+            time: timeStr,
+            totalPrice: String(appointment.total_price),
+            notes: appointment.notes || ''
+        })
+        setShowForm(true)
+        setWhatsappUrl(null)
+        window.scrollTo({ top: 0, behavior: 'smooth' })
     }
 
     const handleCancel = async (id) => {
         if (!window.confirm('Tem certeza que deseja cancelar este agendamento?')) return
+
+        setProcessingId(id)
         try {
             await appointmentService.cancel(id)
-            const updatedList = await appointmentService.getAll()
-            let finalList = user?.role === 'client' ? updatedList.filter(apt => apt.client_id === user.id) : updatedList
-            finalList.sort((a, b) => toDateOnlyString(a.date).localeCompare(toDateOnlyString(b.date)))
-            setAppointments(finalList)
+            // Remove imediatamente dos agendamentos ativos antes de recarregar a lista.
+            setAppointments(previous => previous.filter(apt => apt.id !== id))
+            toastSuccess('Agendamento cancelado com sucesso.')
+            try {
+                const updatedList = await appointmentService.getAll()
+                setAppointments(filterAndSortAppointments(updatedList, user))
+            } catch (refreshError) {
+                console.error('Erro ao recarregar agendamentos:', refreshError)
+            }
         } catch (error) {
-            alert(error.response?.data?.message || 'Erro ao cancelar agendamento')
+            toastError(getApiErrorMessage(error, 'Erro ao cancelar agendamento.'))
+        } finally {
+            setProcessingId(null)
         }
     }
 
-    const handleConfirmPayment = async (id) => {
-        const paymentMethod = prompt('Forma de pagamento (pix, cash, credit, debit):')
-        if (!paymentMethod) return
+    const openPaymentModal = (appointment) => {
+        setPaymentMethod('pix')
+        setPaymentTarget(appointment)
+    }
+
+    const closePaymentModal = () => {
+        if (savingPayment) return
+        setPaymentTarget(null)
+    }
+
+    const handleConfirmPayment = async (e) => {
+        e.preventDefault()
+        if (!paymentTarget || savingPayment) return
+
+        setSavingPayment(true)
         try {
-            await appointmentService.updateStatus(id, 'confirmed', paymentMethod)
+            await appointmentService.updateStatus(paymentTarget.id, 'confirmed', paymentMethod)
             const updatedList = await appointmentService.getAll()
-            let finalList = user?.role === 'client' ? updatedList.filter(apt => apt.client_id === user.id) : updatedList
-            finalList.sort((a, b) => toDateOnlyString(a.date).localeCompare(toDateOnlyString(b.date)))
-            setAppointments(finalList)
+            setAppointments(filterAndSortAppointments(updatedList, user))
+            toastSuccess('Pagamento confirmado com sucesso.')
+            setPaymentTarget(null)
         } catch (error) {
-            alert(error.response?.data?.message || 'Erro ao atualizar status')
+            toastError(getApiErrorMessage(error, 'Erro ao atualizar status.'))
+        } finally {
+            setSavingPayment(false)
         }
     }
 
     const handleCancelForm = () => {
-        setFormData({ barberId: '', serviceId: '', date: '', time: '', totalPrice: '', notes: '' })
-        setEditingAppointment(null)
-        setShowForm(false)
+        if (submitting) return
+        resetForm()
         setWhatsappUrl(null)
     }
 
@@ -149,13 +247,21 @@ export default function AppointmentsPage() {
         )
     }
 
+    if (loadError) {
+        return (
+            <div className="p-4 md:p-8">
+                <ErrorState message={loadError} onRetry={() => setReloadKey(key => key + 1)} />
+            </div>
+        )
+    }
+
     return (
         <div className="p-4 md:p-8">
-            {/* Cabeçalho Responsivo */}
             <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 gap-4">
                 <h2 className="text-2xl font-bold text-[var(--color-primary)]">Agendamentos</h2>
                 <button
-                    onClick={() => { handleCancelForm(); setShowForm(!showForm) }}
+                    type="button"
+                    onClick={() => { if (showForm) handleCancelForm(); else setShowForm(true) }}
                     className="w-full sm:w-auto px-4 py-2 bg-[var(--color-primary)] text-black font-bold rounded hover:opacity-90 transition"
                 >
                     {showForm ? 'Cancelar' : '+ Novo Agendamento'}
@@ -180,43 +286,96 @@ export default function AppointmentsPage() {
                         {!editingAppointment && (
                             <>
                                 <div>
-                                    <label className="block text-sm mb-1 text-[var(--color-text)]">Barbeiro</label>
-                                    <select value={formData.barberId} onChange={(e) => setFormData({ ...formData, barberId: e.target.value })} required className="w-full p-3 rounded bg-[var(--color-background)] border border-[#2A2A2A] text-[var(--color-text)] focus:outline-none focus:border-[var(--color-primary)]">
+                                    <label htmlFor="appointment-barber" className={labelClass}>Barbeiro</label>
+                                    <select
+                                        id="appointment-barber"
+                                        value={formData.barberId}
+                                        onChange={(e) => setFormData({ ...formData, barberId: e.target.value })}
+                                        required
+                                        className={fieldClass}
+                                    >
                                         <option value="">Selecione um barbeiro</option>
                                         {barbers.map(b => (<option key={b.id} value={b.id}>{b.name}</option>))}
                                     </select>
                                 </div>
                                 <div>
-                                    <label className="block text-sm mb-1 text-[var(--color-text)]">Serviço</label>
-                                    <select value={formData.serviceId} onChange={(e) => { const selected = services.find(s => s.id === parseInt(e.target.value)); setFormData({ ...formData, serviceId: e.target.value, totalPrice: selected ? selected.price : '' }) }} required className="w-full p-3 rounded bg-[var(--color-background)] border border-[#2A2A2A] text-[var(--color-text)] focus:outline-none focus:border-[var(--color-primary)]">
+                                    <label htmlFor="appointment-service" className={labelClass}>Serviço</label>
+                                    <select
+                                        id="appointment-service"
+                                        value={formData.serviceId}
+                                        onChange={(e) => {
+                                            const selected = services.find(s => s.id === parseInt(e.target.value))
+                                            setFormData({
+                                                ...formData,
+                                                serviceId: e.target.value,
+                                                totalPrice: selected ? selected.price : ''
+                                            })
+                                        }}
+                                        required
+                                        className={fieldClass}
+                                    >
                                         <option value="">Selecione um serviço</option>
                                         {services.map(s => (<option key={s.id} value={s.id}>{s.name} - R$ {parseFloat(s.price).toFixed(2)}</option>))}
                                     </select>
                                 </div>
                             </>
                         )}
-                        <div className="grid grid-cols-2 gap-4">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                             <div>
-                                <label className="block text-sm mb-1 text-[var(--color-text)]">Data</label>
-                                <input type="date" value={formData.date} onChange={(e) => setFormData({ ...formData, date: e.target.value })} required className="w-full p-3 rounded bg-[var(--color-background)] border border-[#2A2A2A] text-[var(--color-text)] focus:outline-none focus:border-[var(--color-primary)]" />
+                                <label htmlFor="appointment-date" className={labelClass}>Data</label>
+                                <input
+                                    id="appointment-date"
+                                    type="date"
+                                    value={formData.date}
+                                    onChange={(e) => setFormData({ ...formData, date: e.target.value })}
+                                    required
+                                    className={fieldClass}
+                                />
                             </div>
                             <div>
-                                <label className="block text-sm mb-1 text-[var(--color-text)]">Horário</label>
-                                <input type="time" value={formData.time} onChange={(e) => setFormData({ ...formData, time: e.target.value })} required className="w-full p-3 rounded bg-[var(--color-background)] border border-[#2A2A2A] text-[var(--color-text)] focus:outline-none focus:border-[var(--color-primary)]" />
+                                <label htmlFor="appointment-time" className={labelClass}>Horário</label>
+                                <input
+                                    id="appointment-time"
+                                    type="time"
+                                    value={formData.time}
+                                    onChange={(e) => setFormData({ ...formData, time: e.target.value })}
+                                    required
+                                    className={fieldClass}
+                                />
                             </div>
                         </div>
                         {!editingAppointment && (
                             <div>
-                                <label className="block text-sm mb-1 text-[var(--color-text)]">Valor (R$)</label>
-                                <input type="number" step="0.01" value={formData.totalPrice} onChange={(e) => setFormData({ ...formData, totalPrice: e.target.value })} required className="w-full p-3 rounded bg-[var(--color-background)] border border-[#2A2A2A] text-[var(--color-text)] focus:outline-none focus:border-[var(--color-primary)]" />
+                                <label htmlFor="appointment-price" className={labelClass}>Valor (R$)</label>
+                                <input
+                                    id="appointment-price"
+                                    type="number"
+                                    step="0.01"
+                                    value={formData.totalPrice}
+                                    readOnly
+                                    aria-readonly="true"
+                                    className={`${fieldClass} cursor-not-allowed opacity-80`}
+                                />
+                                <p className="text-xs text-gray-500 mt-1">Calculado automaticamente pelo serviço selecionado.</p>
                             </div>
                         )}
                         <div>
-                            <label className="block text-sm mb-1 text-[var(--color-text)]">Observações</label>
-                            <input type="text" placeholder="Opcional" value={formData.notes} onChange={(e) => setFormData({ ...formData, notes: e.target.value })} className="w-full p-3 rounded bg-[var(--color-background)] border border-[#2A2A2A] text-[var(--color-text)] focus:outline-none focus:border-[var(--color-primary)]" />
+                            <label htmlFor="appointment-notes" className={labelClass}>Observações</label>
+                            <input
+                                id="appointment-notes"
+                                type="text"
+                                placeholder="Opcional"
+                                value={formData.notes}
+                                onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
+                                className={fieldClass}
+                            />
                         </div>
-                        <button type="submit" className="w-full px-4 py-3 bg-green-600 text-white rounded hover:bg-green-700 transition font-semibold mt-2">
-                            {editingAppointment ? 'Atualizar' : 'Criar Agendamento'}
+                        <button
+                            type="submit"
+                            disabled={submitting}
+                            className="w-full px-4 py-3 bg-green-600 text-white rounded hover:bg-green-700 transition font-semibold mt-2 disabled:opacity-60 disabled:cursor-not-allowed"
+                        >
+                            {submitting ? 'Salvando...' : (editingAppointment ? 'Atualizar' : 'Criar Agendamento')}
                         </button>
                     </form>
                 </div>
@@ -249,17 +408,52 @@ export default function AppointmentsPage() {
                             <div className="flex flex-wrap gap-2 border-t border-[#2A2A2A] pt-4 sm:border-0 sm:pt-0">
                                 {user?.role === 'client' && apt.status === 'pending_payment' && (
                                     <>
-                                        <button onClick={() => handleEdit(apt)} className="flex-1 sm:flex-none px-4 py-2 bg-blue-600 text-white text-sm rounded hover:bg-blue-700 transition font-semibold min-h-[44px]">Editar</button>
-                                        <button onClick={() => handleCancel(apt.id)} className="flex-1 sm:flex-none px-4 py-2 bg-red-600 text-white text-sm rounded hover:bg-red-700 transition font-semibold min-h-[44px]">Cancelar</button>
+                                        <button
+                                            type="button"
+                                            onClick={() => handleEdit(apt)}
+                                            disabled={processingId !== null}
+                                            className="flex-1 sm:flex-none px-4 py-2 bg-blue-600 text-white text-sm rounded hover:bg-blue-700 transition font-semibold min-h-[44px] disabled:opacity-60 disabled:cursor-not-allowed"
+                                        >
+                                            Editar
+                                        </button>
+                                        <button
+                                            type="button"
+                                            onClick={() => handleCancel(apt.id)}
+                                            disabled={processingId !== null}
+                                            className="flex-1 sm:flex-none px-4 py-2 bg-red-600 text-white text-sm rounded hover:bg-red-700 transition font-semibold min-h-[44px] disabled:opacity-60 disabled:cursor-not-allowed"
+                                        >
+                                            {processingId === apt.id ? 'Cancelando...' : 'Cancelar'}
+                                        </button>
                                     </>
                                 )}
                                 {isBarberOrAdmin && (apt.status === 'pending_payment' || apt.status === 'confirmed') && (
                                     <>
-                                        <button onClick={() => handleEdit(apt)} className="flex-1 sm:flex-none px-4 py-2 bg-blue-600 text-white text-sm rounded hover:bg-blue-700 transition font-semibold min-h-[44px]">Editar</button>
+                                        <button
+                                            type="button"
+                                            onClick={() => handleEdit(apt)}
+                                            disabled={processingId !== null || savingPayment}
+                                            className="flex-1 sm:flex-none px-4 py-2 bg-blue-600 text-white text-sm rounded hover:bg-blue-700 transition font-semibold min-h-[44px] disabled:opacity-60 disabled:cursor-not-allowed"
+                                        >
+                                            Editar
+                                        </button>
                                         {apt.status === 'pending_payment' && (
-                                            <button onClick={() => handleConfirmPayment(apt.id)} className="flex-1 sm:flex-none px-4 py-2 bg-green-600 text-white text-sm rounded hover:bg-green-700 transition font-semibold min-h-[44px]">Confirmar</button>
+                                            <button
+                                                type="button"
+                                                onClick={() => openPaymentModal(apt)}
+                                                disabled={processingId !== null || savingPayment}
+                                                className="flex-1 sm:flex-none px-4 py-2 bg-green-600 text-white text-sm rounded hover:bg-green-700 transition font-semibold min-h-[44px] disabled:opacity-60 disabled:cursor-not-allowed"
+                                            >
+                                                Confirmar
+                                            </button>
                                         )}
-                                        <button onClick={() => handleCancel(apt.id)} className="flex-1 sm:flex-none px-4 py-2 bg-red-600 text-white text-sm rounded hover:bg-red-700 transition font-semibold min-h-[44px]">Cancelar</button>
+                                        <button
+                                            type="button"
+                                            onClick={() => handleCancel(apt.id)}
+                                            disabled={processingId !== null || savingPayment}
+                                            className="flex-1 sm:flex-none px-4 py-2 bg-red-600 text-white text-sm rounded hover:bg-red-700 transition font-semibold min-h-[44px] disabled:opacity-60 disabled:cursor-not-allowed"
+                                        >
+                                            {processingId === apt.id ? 'Cancelando...' : 'Cancelar'}
+                                        </button>
                                     </>
                                 )}
                             </div>
@@ -279,6 +473,62 @@ export default function AppointmentsPage() {
                     </div>
                 )}
             </div>
+
+            {paymentTarget && (
+                <div
+                    className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70"
+                    onMouseDown={(event) => {
+                        if (event.target === event.currentTarget && !savingPayment) closePaymentModal()
+                    }}
+                >
+                    <div
+                        role="dialog"
+                        aria-modal="true"
+                        aria-labelledby="payment-modal-title"
+                        className="w-full max-w-md rounded-lg border border-[#2A2A2A] bg-[var(--color-surface)] p-5 sm:p-6 shadow-2xl"
+                    >
+                        <h3 id="payment-modal-title" className="text-xl font-bold text-[var(--color-primary)] mb-2">
+                            Confirmar Pagamento
+                        </h3>
+                        <p className="text-sm text-gray-400 mb-4">
+                            {paymentTarget.service_name} — {paymentTarget.client_name}
+                        </p>
+                        <form onSubmit={handleConfirmPayment} className="space-y-4">
+                            <div>
+                                <label htmlFor="payment-method" className={labelClass}>Forma de pagamento</label>
+                                <select
+                                    id="payment-method"
+                                    value={paymentMethod}
+                                    onChange={(event) => setPaymentMethod(event.target.value)}
+                                    autoFocus
+                                    className={fieldClass}
+                                >
+                                    {PAYMENT_METHODS.map((method) => (
+                                        <option key={method.value} value={method.value}>{method.label}</option>
+                                    ))}
+                                </select>
+                            </div>
+                            <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-3 pt-2">
+                                <button
+                                    type="button"
+                                    onClick={closePaymentModal}
+                                    disabled={savingPayment}
+                                    className="min-h-[44px] px-4 py-2 border border-[#2A2A2A] text-[var(--color-text)] rounded hover:bg-white/5 transition disabled:opacity-50"
+                                >
+                                    Cancelar
+                                </button>
+                                <button
+                                    type="submit"
+                                    disabled={savingPayment}
+                                    className="min-h-[44px] px-4 py-2 bg-green-600 text-white font-bold rounded hover:bg-green-700 transition disabled:opacity-60 disabled:cursor-not-allowed"
+                                >
+                                    {savingPayment ? 'Confirmando...' : 'Confirmar pagamento'}
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            )}
         </div>
     )
 }

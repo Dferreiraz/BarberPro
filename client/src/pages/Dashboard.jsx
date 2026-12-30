@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import useAuthStore from '../store/useAuthStore'
 import appointmentService from '../services/appointmentService'
+import financialService from '../services/financialService'
 import MonthlyCalendar from '../components/MonthlyCalendar' 
 import { formatDateBR, getTodaySaoPaulo, parseDateOnly, toDateOnlyString } from '../utils/date'
 
@@ -8,6 +9,8 @@ export default function Dashboard() {
   const { user } = useAuthStore()
   const [appointments, setAppointments] = useState([])
   const [loading, setLoading] = useState(true)
+  const [financialData, setFinancialData] = useState(null)
+  const [financialLoading, setFinancialLoading] = useState(false)
 
   useEffect(() => {
     const loadData = async () => {
@@ -36,6 +39,27 @@ export default function Dashboard() {
       }
     }
     loadData()
+  }, [user])
+
+  useEffect(() => {
+    let cancelled = false
+
+    const loadFinancial = async () => {
+      if (user?.role !== 'barber' && user?.role !== 'admin') return
+      setFinancialLoading(true)
+      try {
+        const data = await financialService.getDashboardData()
+        if (!cancelled) setFinancialData(data)
+      } catch (error) {
+        console.error('Erro ao carregar faturamento:', error)
+        if (!cancelled) setFinancialData(null)
+      } finally {
+        if (!cancelled) setFinancialLoading(false)
+      }
+    }
+
+    loadFinancial()
+    return () => { cancelled = true }
   }, [user])
 
   if (loading) return <div className="text-center mt-10 text-[var(--color-text)]">Carregando dashboard...</div>
@@ -129,8 +153,15 @@ export default function Dashboard() {
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             <div className="bg-[var(--color-surface)] p-6 rounded-lg border border-[#2A2A2A]">
               <h3 className="text-gray-400 text-sm mb-2">Faturamento do Mês</h3>
-              {/* Placeholder: Será alimentado pela API financeira na Fase 3 */}
-              <p className="text-3xl font-bold text-[var(--color-text)]">R$ 0,00</p>
+              <p className="text-3xl font-bold text-[var(--color-text)]" aria-live="polite">
+                {financialLoading ? (
+                  'Carregando...'
+                ) : financialData ? (
+                  `R$ ${Number(financialData.summary.totalRevenueMonth).toFixed(2)}`
+                ) : (
+                  <span className="text-base font-normal text-gray-400">Não foi possível carregar</span>
+                )}
+              </p>
             </div>
             
             <div className="bg-[var(--color-surface)] p-6 rounded-lg border border-[#2A2A2A]">
